@@ -69,7 +69,8 @@ namespace CP_SDK.UI
             m_LoadingBar.ImageC.fillAmount = 0.5f;
             m_LoadingBar.ImageC.preserveAspect = false;
 
-            m_Canvas.GetComponent<Canvas>().enabled = false;
+            // CurvedCanvasSettings.Start needs an enabled Canvas when this panel first appears.
+            m_Canvas.gameObject.SetActive(false);
             
             ChatPlexSDK.OnGenericSceneChange += ChatPlexSDK_OnGenericSceneChange;
         }
@@ -92,7 +93,7 @@ namespace CP_SDK.UI
             m_LoadingBar.ImageC.enabled             = false;
             m_LoadingBackground.ImageC.enabled      = false;
             m_LoadingBar.ImageC.fillAmount          = 0.0f;
-            m_Canvas.GetComponent<Canvas>().enabled = true;
+            m_Canvas.gameObject.SetActive(true);
 
             StartCoroutine(Coroutine_DisableCanvas(p_Time));
         }
@@ -111,7 +112,7 @@ namespace CP_SDK.UI
             m_LoadingBar.ImageC.enabled             = true;
             m_LoadingBar.ImageC.fillAmount          = p_Progress;
             m_LoadingBackground.ImageC.enabled      = true;
-            m_Canvas.GetComponent<Canvas>().enabled = true;
+            m_Canvas.gameObject.SetActive(true);
         }
         /// <summary>
         /// Set current progress and displayed message
@@ -126,7 +127,7 @@ namespace CP_SDK.UI
                 m_HeaderText.SetText(p_Message);
 
             m_LoadingBar.ImageC.fillAmount  = p_Progress;
-            m_Canvas.GetComponent<Canvas>().enabled = true;
+            m_Canvas.gameObject.SetActive(true);
         }
         /// <summary>
         /// Set hide timer
@@ -150,7 +151,7 @@ namespace CP_SDK.UI
             if (p_NewScene != EGenericScene.Menu)
             {
                 StopAllCoroutines();
-                m_Canvas.GetComponent<Canvas>().enabled = false;
+                m_Canvas.gameObject.SetActive(false);
             }
         }
         /// <summary>
@@ -161,7 +162,7 @@ namespace CP_SDK.UI
         private IEnumerator Coroutine_DisableCanvas(float p_Time)
         {
             yield return new WaitForSecondsRealtime(p_Time);
-            m_Canvas.GetComponent<Canvas>().enabled = false;
+            m_Canvas.gameObject.SetActive(false);
         }
     }
 }
