@@ -101,22 +101,30 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <param name="p_Token">New token</param>
         internal void OnTokenChanged(string p_Token)
         {
+            var l_Token = (p_Token ?? string.Empty).Replace("oauth:", "");
             try
             {
                 m_WebClient.SetHeader("Client-Id",       TwitchService.TWITCH_CLIENT_ID);
-                m_WebClient.SetHeader("Authorization",   "Bearer " + p_Token.Replace("oauth:", ""));
+                m_WebClient.SetHeader("Authorization",   "Bearer " + l_Token);
             }
             catch (System.Exception) { }
 
             try
             {
                 m_WebClientEx.SetHeader("Client-Id",     TwitchService.TWITCH_CLIENT_ID);
-                m_WebClientEx.SetHeader("Authorization", "Bearer " + p_Token.Replace("oauth:", ""));
+                m_WebClientEx.SetHeader("Authorization", "Bearer " + l_Token);
             }
             catch (System.Exception) { }
 
             m_APITokenScopes    = new List<string>();
             m_APIToken          = p_Token;
+
+            if (string.IsNullOrWhiteSpace(l_Token))
+            {
+                m_TokenUserID   = string.Empty;
+                m_TokenUserName = string.Empty;
+                return;
+            }
 
             ValidateToken();
         }
