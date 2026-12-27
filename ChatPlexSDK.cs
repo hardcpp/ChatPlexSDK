@@ -184,9 +184,14 @@ namespace CP_SDK
                 {
                     try
                     {
-                        foreach (var l_Type in l_Assembly.GetTypes())
+                        // Other mods may have optional integrations whose assemblies aren't installed.
+                        Type[] l_Types;
+                        try { l_Types = l_Assembly.GetTypes(); }
+                        catch (ReflectionTypeLoadException ex) { l_Types = ex.Types; }
+
+                        foreach (var l_Type in l_Types)
                         {
-                            if (!l_Type.IsClass || l_Type.ContainsGenericParameters)
+                            if (l_Type == null || !l_Type.IsClass || l_Type.IsAbstract || l_Type.ContainsGenericParameters)
                                 continue;
 
                             if (!typeof(IModuleBase).IsAssignableFrom(l_Type))
