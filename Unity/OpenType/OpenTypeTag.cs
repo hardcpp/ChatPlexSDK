@@ -26,6 +26,7 @@ namespace CP_SDK.Unity.OpenType
         /// <returns></returns>
         public static OpenTypeTag FromChars(char[] p_Chars)
             => new OpenTypeTag(p_Chars.Select(c => (byte)c).ToArray());
+
         /// <summary>
         /// Constructor from string
         /// </summary>
@@ -42,7 +43,9 @@ namespace CP_SDK.Unity.OpenType
         /// </summary>
         /// <param name="p_Value">Input value</param>
         public OpenTypeTag(byte[] p_Value)
-            => Value = p_Value;
+        {
+            Value = p_Value;
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -64,6 +67,7 @@ namespace CP_SDK.Unity.OpenType
         /// <returns></returns>
         public override bool Equals(object p_Other)
             => p_Other is OpenTypeTag l_OtherTag && AsInt() == l_OtherTag.AsInt();
+
         /// <summary>
         /// Is equal operator
         /// </summary>
@@ -72,6 +76,7 @@ namespace CP_SDK.Unity.OpenType
         /// <returns></returns>
         public static bool operator ==(OpenTypeTag p_Left, OpenTypeTag p_Right)
             => p_Left.Equals(p_Right);
+
         /// <summary>
         /// Is equal different
         /// </summary>

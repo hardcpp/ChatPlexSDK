@@ -7,8 +7,8 @@ namespace CP_SDK.Network
     /// </summary>
     public sealed class JsonRPCResult
     {
-        public WebResponse  RawResponse;
-        public JObject      Result;
-        public JObject      Error;
+        public WebResponse RawResponse;
+        public JObject     Result;
+        public JObject     Error;
     }
 }

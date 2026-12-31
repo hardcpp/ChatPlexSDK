@@ -1,8 +1,8 @@
-﻿using CP_SDK.UI.Data;
-using CP_SDK.XUI;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using CP_SDK.UI.Data;
+using CP_SDK.XUI;
 using UnityEngine.UI;
 
 namespace CP_SDK.UI.Modals
@@ -12,9 +12,8 @@ namespace CP_SDK.UI.Modals
     /// </summary>
     public sealed class Dropdown : IModal
     {
-        private XUIVVList m_List = null;
-
-        private Action<string> m_Callback = null;
+        private Action<string> m_Callback;
+        private XUIVVList      m_List;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -28,33 +27,33 @@ namespace CP_SDK.UI.Modals
                 return;
 
             Templates.ModalRectLayout(
-                XUIHLayout.Make(
-                    XUIVVList.Make()
-                        .SetListCellPrefab(ListCellPrefabs<TextListCell>.Get())
-                        .Bind(ref m_List)
+                    XUIHLayout.Make(
+                            XUIVVList.Make()
+                                .SetListCellPrefab(ListCellPrefabs<TextListCell>.Get())
+                                .Bind(ref m_List)
+                        )
+                        .SetHeight(50)
+                        .SetSpacing(0)
+                        .SetPadding(0)
+                        .SetBackground(true, UISystem.ListBGColor)
+                        .OnReady(x => x.CSizeFitter.horizontalFit =
+                                     x.CSizeFitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained)
+                        .OnReady(x => x.HOrVLayoutGroup.childForceExpandWidth  = true)
+                        .OnReady(x => x.HOrVLayoutGroup.childForceExpandHeight = true),
+                    XUIHLayout.Make(
+                            XUISecondaryButton.Make("Cancel", OnCancelButton).SetWidth(30f)
+                        )
+                        .SetPadding(0)
                 )
-                .SetHeight(50)
-                .SetSpacing(0)
-                .SetPadding(0)
-                .SetBackground(true, UISystem.ListBGColor)
-                .OnReady(x => x.CSizeFitter.horizontalFit = x.CSizeFitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained)
-                .OnReady(x => x.HOrVLayoutGroup.childForceExpandWidth = true)
-                .OnReady(x => x.HOrVLayoutGroup.childForceExpandHeight = true),
-
-                XUIHLayout.Make(
-                    XUISecondaryButton.Make("Cancel", OnCancelButton).SetWidth(30f)
-                )
-                .SetPadding(0)
-            )
-            .SetWidth(80.0f).SetHeight(55.0f)
-            .BuildUI(transform);
+                .SetWidth(80.0f).SetHeight(55.0f)
+                .BuildUI(transform);
         }
+
         /// <summary>
         /// On modal close
         /// </summary>
         public override void OnClose()
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -70,13 +69,13 @@ namespace CP_SDK.UI.Modals
         {
             m_List.OnListItemSelected(OnListItemSelect, false);
 
-            var l_Items = p_Options.Select(x => new TextListItem(x)).ToList();
+            List<TextListItem> l_Items = p_Options.Select(x => new TextListItem(x)).ToList();
             m_List.SetListItems(l_Items);
 
             if (p_Selected != null && p_Options.IndexOf(p_Selected) != -1)
                 m_List.SetSelectedListItem(l_Items[p_Options.IndexOf(p_Selected)]);
 
-            m_List.OnListItemSelected(OnListItemSelect, true);
+            m_List.OnListItemSelected(OnListItemSelect);
 
             m_Callback = p_Callback;
         }
@@ -87,10 +86,8 @@ namespace CP_SDK.UI.Modals
         /// <summary>
         /// On cancel button
         /// </summary>
-        private void OnCancelButton()
-        {
-            VController.CloseModal(this);
-        }
+        private void OnCancelButton() => VController.CloseModal(this);
+
         /// <summary>
         /// On list item selected
         /// </summary>
@@ -103,10 +100,13 @@ namespace CP_SDK.UI.Modals
             if (l_SelectedItem == null)
                 return;
 
-            try { m_Callback?.Invoke(l_SelectedItem.Text); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI.Modals][Dropdown.OnListItemSelect] Error:");
+                m_Callback?.Invoke(l_SelectedItem.Text);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI.Modals][Dropdown.OnListItemSelect] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }

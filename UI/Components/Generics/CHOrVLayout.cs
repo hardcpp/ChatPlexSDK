@@ -1,6 +1,4 @@
-﻿using CP_SDK.Unity.Extensions;
-using TMPro;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 namespace CP_SDK.UI.Components
@@ -10,7 +8,7 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CHOrVLayout : MonoBehaviour
     {
-        private Image m_Background = null;
+        private Image m_Background;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -47,8 +45,8 @@ namespace CP_SDK.UI.Components
                 if (!m_Background)
                 {
                     m_Background = gameObject.AddComponent(UISystem.Override_UnityComponent_Image) as Image;
-                    m_Background.material                = UISystem.Override_GetUIMaterial();
-                    m_Background.raycastTarget           = p_RaycastTarget;
+                    m_Background.material = UISystem.Override_GetUIMaterial();
+                    m_Background.raycastTarget = p_RaycastTarget;
                 }
 
                 m_Background.pixelsPerUnitMultiplier = 1;
@@ -58,12 +56,13 @@ namespace CP_SDK.UI.Components
             }
             else if (m_Background)
             {
-                GameObject.Destroy(m_Background);
+                Destroy(m_Background);
                 m_Background = null;
             }
 
             return this;
         }
+
         /// <summary>
         /// Set background color
         /// </summary>
@@ -75,6 +74,7 @@ namespace CP_SDK.UI.Components
             m_Background.color = p_Color;
             return this;
         }
+
         /// <summary>
         /// Set background fill method
         /// </summary>
@@ -86,6 +86,7 @@ namespace CP_SDK.UI.Components
             m_Background.fillMethod = p_FillMethod;
             return this;
         }
+
         /// <summary>
         /// Set background fill amount
         /// </summary>
@@ -97,6 +98,7 @@ namespace CP_SDK.UI.Components
             m_Background.fillAmount = p_FillAmount;
             return this;
         }
+
         /// <summary>
         /// Set background sprite
         /// </summary>
@@ -125,6 +127,7 @@ namespace CP_SDK.UI.Components
             LElement.preferredWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set preferred height
         /// </summary>
@@ -132,8 +135,8 @@ namespace CP_SDK.UI.Components
         /// <returns></returns>
         public CHOrVLayout SetHeight(float p_Height)
         {
-            RTransform.sizeDelta        = new Vector2(RTransform.sizeDelta.x, p_Height);
-            LElement.preferredHeight    = p_Height;
+            RTransform.sizeDelta     = new Vector2(RTransform.sizeDelta.x, p_Height);
+            LElement.preferredHeight = p_Height;
             return this;
         }
 
@@ -150,6 +153,7 @@ namespace CP_SDK.UI.Components
             LElement.minWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set min height
         /// </summary>
@@ -174,6 +178,7 @@ namespace CP_SDK.UI.Components
             HOrVLayoutGroup.padding = p_Padding;
             return this;
         }
+
         /// <summary>
         /// Set padding
         /// </summary>
@@ -187,6 +192,7 @@ namespace CP_SDK.UI.Components
             SetPadding(new RectOffset(p_Left, p_Right, p_Top, p_Bottom));
             return this;
         }
+
         /// <summary>
         /// Set padding
         /// </summary>

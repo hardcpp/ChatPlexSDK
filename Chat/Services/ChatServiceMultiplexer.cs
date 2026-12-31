@@ -1,7 +1,8 @@
-﻿using CP_SDK.Chat.Interfaces;
-using CP_SDK.Unity.Extensions;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Unity.Extensions;
 using UnityEngine;
 
 namespace CP_SDK.Chat.Services
@@ -14,7 +15,8 @@ namespace CP_SDK.Chat.Services
         /// <summary>
         /// The display name of the service(s)
         /// </summary>
-        public string DisplayName { get; private set; } = "System";
+        public string DisplayName { get; } = "System";
+
         /// <summary>
         /// Side handle of each message color
         /// </summary>
@@ -23,13 +25,8 @@ namespace CP_SDK.Chat.Services
         /// <summary>
         /// p_Channels
         /// </summary>
-        public IReadOnlyList<IChatService> Services
-        {
-            get
-            {
-                return new List<IChatService>(m_Services).AsReadOnly();
-            }
-        }
+        public IReadOnlyList<IChatService> Services => new List<IChatService>(m_Services).AsReadOnly();
+
         /// <summary>
         /// p_Channels
         /// </summary>
@@ -37,8 +34,8 @@ namespace CP_SDK.Chat.Services
         {
             get
             {
-                List<(IChatService, IChatChannel)> l_p_Channels = new List<(IChatService, IChatChannel)>();
-                foreach (var l_Service in m_Services)
+                var l_p_Channels = new List<(IChatService, IChatChannel)>();
+                foreach (IChatService l_Service in m_Services)
                     l_p_Channels.AddRange(l_Service.Channels);
 
                 return l_p_Channels.AsReadOnly();
@@ -51,11 +48,12 @@ namespace CP_SDK.Chat.Services
         /// <summary>
         /// Services
         /// </summary>
-        private IList<IChatService> m_Services;
+        private readonly IList<IChatService> m_Services;
+
         /// <summary>
         /// Invoke lock object
         /// </summary>
-        private object m_InvokeLock = new object();
+        private readonly object m_InvokeLock = new object();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -69,25 +67,25 @@ namespace CP_SDK.Chat.Services
         {
             m_Services = p_Services;
 
-            foreach (var l_Service in m_Services)
+            foreach (IChatService l_Service in m_Services)
             {
-                l_Service.OnSystemMessage               += Service_OnSystemMessage;
-                l_Service.OnLogin                       += Service_OnLogin;
+                l_Service.OnSystemMessage += Service_OnSystemMessage;
+                l_Service.OnLogin         += Service_OnLogin;
 
-                l_Service.OnJoinChannel                 += Service_OnJoinChannel;
-                l_Service.OnLeaveChannel                += Service_OnLeaveChannel;
-                l_Service.OnRoomStateUpdated            += Service_OnRoomStateUpdated;
-                l_Service.OnLiveStatusUpdated           += Service_OnLiveStatusUpdated;
-                l_Service.OnChannelResourceDataCached   += Service_OnChannelResourceDataCached;
-                l_Service.OnChannelFollow               += Service_OnChannelFollow;
-                l_Service.OnChannelBits                 += Service_OnChannelBits;
-                l_Service.OnChannelPoints               += Service_OnChannelPoints;
-                l_Service.OnChannelSubscription         += Service_OnChannelSubscription;
-                l_Service.OnChannelRaid                 += Service_OnChannelRaid;
+                l_Service.OnJoinChannel               += Service_OnJoinChannel;
+                l_Service.OnLeaveChannel              += Service_OnLeaveChannel;
+                l_Service.OnRoomStateUpdated          += Service_OnRoomStateUpdated;
+                l_Service.OnLiveStatusUpdated         += Service_OnLiveStatusUpdated;
+                l_Service.OnChannelResourceDataCached += Service_OnChannelResourceDataCached;
+                l_Service.OnChannelFollow             += Service_OnChannelFollow;
+                l_Service.OnChannelBits               += Service_OnChannelBits;
+                l_Service.OnChannelPoints             += Service_OnChannelPoints;
+                l_Service.OnChannelSubscription       += Service_OnChannelSubscription;
+                l_Service.OnChannelRaid               += Service_OnChannelRaid;
 
-                l_Service.OnTextMessageReceived         += Service_OnTextMessageReceived;
-                l_Service.OnChatCleared                 += Service_OnChatCleared;
-                l_Service.OnMessageCleared              += Service_OnMessageCleared;
+                l_Service.OnTextMessageReceived += Service_OnTextMessageReceived;
+                l_Service.OnChatCleared         += Service_OnChatCleared;
+                l_Service.OnMessageCleared      += Service_OnMessageCleared;
             }
 
             DisplayName = "Internal";
@@ -99,17 +97,12 @@ namespace CP_SDK.Chat.Services
         /// <summary>
         /// Start the service
         /// </summary>
-        public void Start()
-        {
-            throw new System.NotImplementedException();
-        }
+        public void Start() => throw new NotImplementedException();
+
         /// <summary>
         /// Stop the service
         /// </summary>
-        public void Stop()
-        {
-            throw new System.NotImplementedException();
-        }
+        public void Stop() => throw new NotImplementedException();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -119,7 +112,7 @@ namespace CP_SDK.Chat.Services
         /// </summary>
         public void RecacheEmotes()
         {
-            foreach (var l_Service in m_Services)
+            foreach (IChatService l_Service in m_Services)
                 l_Service.RecacheEmotes();
         }
 
@@ -130,49 +123,36 @@ namespace CP_SDK.Chat.Services
         /// Web page HTML content
         /// </summary>
         /// <returns></returns>
-        public string WebPageHTMLForm()
-        {
-            throw new System.NotImplementedException();
-        }
+        public string WebPageHTMLForm() => throw new NotImplementedException();
+
         /// Web page HTML content
         /// </summary>
         /// <returns></returns>
-        public string WebPageHTML()
-        {
-            throw new System.NotImplementedException();
-        }
+        public string WebPageHTML() => throw new NotImplementedException();
+
         /// <summary>
         /// Web page javascript content
         /// </summary>
         /// <returns></returns>
-        public string WebPageJS()
-        {
-            throw new System.NotImplementedException();
-        }
+        public string WebPageJS() => throw new NotImplementedException();
+
         /// <summary>
         /// Web page javascript content
         /// </summary>
         /// <returns></returns>
-        public string WebPageJSValidate()
-        {
-            throw new System.NotImplementedException();
-        }
+        public string WebPageJSValidate() => throw new NotImplementedException();
+
         /// <summary>
         /// On web page get data
         /// </summary>
         /// <param name="p_DataToReplace">Data to replace</param>
-        public void WebPageOnGet(Dictionary<string, string> p_DataToReplace)
-        {
-            throw new System.NotImplementedException();
-        }
+        public void WebPageOnGet(Dictionary<string, string> p_DataToReplace) => throw new NotImplementedException();
+
         /// <summary>
         /// On web page post data
         /// </summary>
         /// <param name="p_PostData">Post data</param>
-        public void WebPageOnPost(Dictionary<string, string> p_PostData)
-        {
-            throw new System.NotImplementedException();
-        }
+        public void WebPageOnPost(Dictionary<string, string> p_PostData) => throw new NotImplementedException();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -184,17 +164,16 @@ namespace CP_SDK.Chat.Services
         /// <param name="p_Message">The text message to be sent</param>
         public void SendTextMessage(IChatChannel p_Channel, string p_Message)
         {
-            foreach (var l_Service in m_Services)
+            foreach (IChatService l_Service in m_Services)
                 l_Service.SendTextMessage(p_Channel, p_Message);
         }
+
         /// <summary>
         /// Broadcast internal system message
         /// </summary>
         /// <param name="p_Message">System message to broadcast</param>
         public void InternalBroadcastSystemMessage(string p_Message)
-        {
-            m_OnSystemMessageCallbacks?.InvokeAll(this, p_Message);
-        }
+            => m_OnSystemMessageCallbacks?.InvokeAll(this, p_Message);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -203,18 +182,13 @@ namespace CP_SDK.Chat.Services
         /// Is connected
         /// </summary>
         /// <returns></returns>
-        public bool IsConnectedAndLive()
-        {
-            throw new System.NotImplementedException();
-        }
+        public bool IsConnectedAndLive() => throw new NotImplementedException();
+
         /// <summary>
         /// Get primary channel name
         /// </summary>
         /// <returns></returns>
-        public string PrimaryChannelName()
-        {
-            throw new System.NotImplementedException();
-        }
+        public string PrimaryChannelName() => throw new NotImplementedException();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -226,35 +200,30 @@ namespace CP_SDK.Chat.Services
         /// <param name="p_ChannelName">Name of the channel</param>
         /// <param name="p_Prefix">Messages prefix</param>
         /// <param name="p_CanSendMessage">Can send message</param>
-        public void JoinTempChannel(string p_GroupIdentifier, string p_ChannelName, string p_Prefix, bool p_CanSendMessage)
-        {
-            throw new System.NotImplementedException();
-        }
+        public void JoinTempChannel(
+            string p_GroupIdentifier,
+            string p_ChannelName,
+            string p_Prefix,
+            bool   p_CanSendMessage) => throw new NotImplementedException();
+
         /// <summary>
         /// Leave temp channel
         /// </summary>
         /// <param name="p_ChannelName">Name of the channel</param>
-        public void LeaveTempChannel(string p_ChannelName)
-        {
-            throw new System.NotImplementedException();
-        }
+        public void LeaveTempChannel(string p_ChannelName) => throw new NotImplementedException();
+
         /// <summary>
         /// Is in temp channel
         /// </summary>
         /// <param name="p_ChannelName">Channel name</param>
         /// <returns></returns>
-        public bool IsInTempChannel(string p_ChannelName)
-        {
-            throw new System.NotImplementedException();
-        }
+        public bool IsInTempChannel(string p_ChannelName) => throw new NotImplementedException();
+
         /// <summary>
         /// Leave all temp channel by group identifier
         /// </summary>
         /// <param name="p_GroupIdentifier"></param>
-        public void LeaveAllTempChannel(string p_GroupIdentifier)
-        {
-            throw new System.NotImplementedException();
-        }
+        public void LeaveAllTempChannel(string p_GroupIdentifier) => throw new NotImplementedException();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -264,6 +233,7 @@ namespace CP_SDK.Chat.Services
             lock (m_InvokeLock)
                 m_OnSystemMessageCallbacks.InvokeAll(p_ChatService, p_Message);
         }
+
         private void Service_OnLogin(IChatService p_ChatService)
         {
             lock (m_InvokeLock)
@@ -278,49 +248,79 @@ namespace CP_SDK.Chat.Services
             lock (m_InvokeLock)
                 m_OnJoinRoomCallbacks.InvokeAll(p_ChatService, p_Channel);
         }
+
         private void Service_OnLeaveChannel(IChatService p_ChatService, IChatChannel p_Channel)
         {
             lock (m_InvokeLock)
                 m_OnLeaveRoomCallbacks.InvokeAll(p_ChatService, p_Channel);
         }
+
         private void Service_OnRoomStateUpdated(IChatService p_ChatService, IChatChannel p_Channel)
         {
             lock (m_InvokeLock)
                 m_OnRoomStateUpdatedCallbacks.InvokeAll(p_ChatService, p_Channel);
         }
 
-        private void Service_OnLiveStatusUpdated(IChatService p_ChatService, IChatChannel p_Channel, bool isup, int count)
+        private void Service_OnLiveStatusUpdated(
+            IChatService p_ChatService,
+            IChatChannel p_Channel,
+            bool         isup,
+            int          count)
         {
             lock (m_InvokeLock)
                 m_OnLiveStatusUpdatedCallbacks.InvokeAll(p_ChatService, p_Channel, isup, count);
         }
 
-        private void Service_OnChannelResourceDataCached(IChatService p_ChatService, IChatChannel p_Channel, Dictionary<string, IChatResourceData> resources)
+        private void Service_OnChannelResourceDataCached(
+            IChatService                          p_ChatService,
+            IChatChannel                          p_Channel,
+            Dictionary<string, IChatResourceData> resources)
         {
             lock (m_InvokeLock)
                 m_OnChannelResourceDataCached.InvokeAll(p_ChatService, p_Channel, resources);
         }
+
         private void Service_OnChannelFollow(IChatService p_Service, IChatChannel p_Channel, IChatUser p_User)
         {
             lock (m_InvokeLock)
                 m_OnChannelFollowCallbacks.InvokeAll(p_Service, p_Channel, p_User);
         }
-        private void Service_OnChannelBits(IChatService p_Service, IChatChannel p_Channel, IChatUser p_User, int p_BitsUsed)
+
+        private void Service_OnChannelBits(
+            IChatService p_Service,
+            IChatChannel p_Channel,
+            IChatUser    p_User,
+            int          p_BitsUsed)
         {
             lock (m_InvokeLock)
                 m_OnChannelBitsCallbacks.InvokeAll(p_Service, p_Channel, p_User, p_BitsUsed);
         }
-        private void Service_OnChannelPoints(IChatService p_Service, IChatChannel p_Channel, IChatUser p_User, IChatChannelPointEvent p_Event)
+
+        private void Service_OnChannelPoints(
+            IChatService           p_Service,
+            IChatChannel           p_Channel,
+            IChatUser              p_User,
+            IChatChannelPointEvent p_Event)
         {
             lock (m_InvokeLock)
                 m_OnChannelPointsCallbacks.InvokeAll(p_Service, p_Channel, p_User, p_Event);
         }
-        private void Service_OnChannelSubscription(IChatService p_Service, IChatChannel p_Channel, IChatUser p_User, IChatSubscriptionEvent p_Event)
+
+        private void Service_OnChannelSubscription(
+            IChatService           p_Service,
+            IChatChannel           p_Channel,
+            IChatUser              p_User,
+            IChatSubscriptionEvent p_Event)
         {
             lock (m_InvokeLock)
                 m_OnChannelSubscriptionCallbacks.InvokeAll(p_Service, p_Channel, p_User, p_Event);
         }
-        private void Service_OnChannelRaid(IChatService p_Service, IChatChannel p_Channel, IChatUser p_User, int p_Raiders)
+
+        private void Service_OnChannelRaid(
+            IChatService p_Service,
+            IChatChannel p_Channel,
+            IChatUser    p_User,
+            int          p_Raiders)
         {
             lock (m_InvokeLock)
                 m_OnChannelRaidCallbacks.InvokeAll(p_Service, p_Channel, p_User, p_Raiders);
@@ -334,11 +334,13 @@ namespace CP_SDK.Chat.Services
             lock (m_InvokeLock)
                 m_OnTextMessageReceivedCallbacks.InvokeAll(p_ChatService, message);
         }
+
         private void Service_OnChatCleared(IChatService p_ChatService, string userId)
         {
             lock (m_InvokeLock)
                 m_OnChatClearedCallbacks.InvokeAll(p_ChatService, userId);
         }
+
         private void Service_OnMessageCleared(IChatService p_ChatService, string messageId)
         {
             lock (m_InvokeLock)

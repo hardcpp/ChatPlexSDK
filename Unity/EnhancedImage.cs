@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using CP_SDK.Animation;
 using UnityEngine;
 
 namespace CP_SDK.Unity
@@ -12,11 +13,15 @@ namespace CP_SDK.Unity
         /// <summary>
         /// Animated gif byte pattern for fast lookup
         /// </summary>
-        private static byte[] ANIMATED_GIF_PATTERN = new byte[] { 0x4E, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2E, 0x30 };
+        private static readonly byte[] ANIMATED_GIF_PATTERN =
+        {
+            0x4E, 0x45, 0x54, 0x53, 0x43, 0x41, 0x50, 0x45, 0x32, 0x2E, 0x30
+        };
+
         /// <summary>
         /// WEBPV8 byte pattern
         /// </summary>
-        private static byte[] WEBPVP8_PATTERN = new byte[] { 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38 };
+        private static readonly byte[] WEBPVP8_PATTERN = { 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38 };
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -25,22 +30,26 @@ namespace CP_SDK.Unity
         /// ID of the image
         /// </summary>
         public string ImageID { get; set; }
+
         /// <summary>
         /// Sprite instance
         /// </summary>
         public Sprite Sprite { get; set; }
+
         /// <summary>
         /// Width
         /// </summary>
         public int Width { get; set; }
+
         /// <summary>
         /// Height
         /// </summary>
         public int Height { get; set; }
+
         /// <summary>
         /// Animation controller data
         /// </summary>
-        public Animation.AnimationControllerInstance AnimControllerData { get; set; }
+        public AnimationControllerInstance AnimControllerData { get; set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -53,19 +62,21 @@ namespace CP_SDK.Unity
         {
             if (Height < 0 || Width < 0)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Unity][EnhancedImageInfo.EnsureValidForHeight] Invalid emote ImageID {ImageID} Width {Width} height {Height}");
-                Width   = p_ForcedHeight;
-                Height  = p_ForcedHeight;
+                ChatPlexSDK.Logger.Error(
+                    $"[CP_SDK.Unity][EnhancedImageInfo.EnsureValidForHeight] Invalid emote ImageID {ImageID} Width {Width} height {Height}");
+                Width  = p_ForcedHeight;
+                Height = p_ForcedHeight;
                 return;
             }
 
             if (Height > p_ForcedHeight)
                 Height = p_ForcedHeight;
 
-            if (Width > (6 * p_ForcedHeight))
+            if (Width > 6 * p_ForcedHeight)
             {
                 Width = p_ForcedHeight;
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Unity][EnhancedImageInfo.EnsureValidForHeight] Too wide emote ImageID {ImageID} Width {Width} height {Height}");
+                ChatPlexSDK.Logger.Error(
+                    $"[CP_SDK.Unity][EnhancedImageInfo.EnsureValidForHeight] Too wide emote ImageID {ImageID} Width {Width} height {Height}");
             }
         }
 
@@ -80,44 +91,59 @@ namespace CP_SDK.Unity
         /// <param name="p_Callback">Callback</param>
         /// <param name="p_ForcedHeight">Forced height</param>
         /// <returns></returns>
-        public static void FromRawStatic(string p_ID, byte[] p_Bytes, Action<EnhancedImage> p_Callback, int p_ForcedHeight = -1)
-        {
-            SpriteU.CreateFromRawThreaded(p_Bytes, (p_Sprite) => OnRawStaticCallback(p_ID, p_Sprite, p_Callback, p_ForcedHeight));
-        }
+        public static void FromRawStatic(
+            string                p_ID,
+            byte[]                p_Bytes,
+            Action<EnhancedImage> p_Callback,
+            int                   p_ForcedHeight = -1)
+            => SpriteU.CreateFromRawThreaded(
+                p_Bytes, p_Sprite => OnRawStaticCallback(p_ID, p_Sprite, p_Callback, p_ForcedHeight));
+
         /// <summary>
         /// From raw animated
         /// </summary>
         /// <param name="p_ID">ID of the image</param>
         /// <param name="p_Type">Animation type</param>
         /// <param name="p_Bytes">Result bytes</param>
-        /// <param name="p_Callback">A callback that occurs after the resource is retrieved. This will always occur even if the resource is already cached.</param>
+        /// <param name="p_Callback">
+        /// A callback that occurs after the resource is retrieved. This will always occur even if the
+        /// resource is already cached.
+        /// </param>
         /// <param name="p_ForcedHeight">Forced height</param>
         /// <returns></returns>
-        public static void FromRawAnimated(string p_ID, Animation.EAnimationType p_Type, byte[] p_Bytes, Action<EnhancedImage> p_Callback, int p_ForcedHeight = -1)
+        public static void FromRawAnimated(
+            string                p_ID,
+            EAnimationType        p_Type,
+            byte[]                p_Bytes,
+            Action<EnhancedImage> p_Callback,
+            int                   p_ForcedHeight = -1)
         {
-            if (p_Type == Animation.EAnimationType.AUTODETECT && p_Bytes != null && p_Bytes.Length > 0)
+            if (p_Type == EAnimationType.AUTODETECT && p_Bytes != null && p_Bytes.Length > 0)
             {
                 if (p_Bytes.Length > 3 && p_Bytes[0] == 0x47 && ContainBytePattern(p_Bytes, ANIMATED_GIF_PATTERN))
-                    p_Type = Animation.EAnimationType.GIF;
+                    p_Type = EAnimationType.GIF;
                 else if (p_Bytes.Length > 16 && ContainBytePattern(p_Bytes, WEBPVP8_PATTERN))
-                    p_Type = Animation.EAnimationType.WEBP;
+                    p_Type = EAnimationType.WEBP;
                 else
-                    p_Type = Animation.EAnimationType.NONE;
+                    p_Type = EAnimationType.NONE;
             }
 
-            if (p_Type == Animation.EAnimationType.NONE)
+            if (p_Type == EAnimationType.NONE)
             {
                 FromRawStatic(p_ID, p_Bytes, p_Callback, p_ForcedHeight);
                 return;
             }
 
-            Animation.AnimationLoader.Load(
+            AnimationLoader.Load(
                 p_Type,
                 p_Bytes,
-                (p_Texture, p_UVs, p_Delays, p_Width, p_Height) => OnRawAnimatedCallback(p_ID, p_Texture, p_UVs, p_Delays, p_Width, p_Height, p_Callback, p_ForcedHeight),
-                (p_Sprite)                                      => OnRawStaticCallback(p_ID, p_Sprite, p_Callback, p_ForcedHeight)
+                (p_Texture, p_UVs, p_Delays, p_Width, p_Height)
+                    => OnRawAnimatedCallback(p_ID, p_Texture, p_UVs, p_Delays, p_Width, p_Height, p_Callback,
+                                             p_ForcedHeight),
+                p_Sprite => OnRawStaticCallback(p_ID, p_Sprite, p_Callback, p_ForcedHeight)
             );
         }
+
         /// <summary>
         /// From file
         /// </summary>
@@ -131,7 +157,7 @@ namespace CP_SDK.Unity
                 FromRawStatic(
                     p_ID,
                     File.ReadAllBytes(p_FileName),
-                    (p_Result) =>
+                    p_Result =>
                     {
                         if (p_Result != null)
                         {
@@ -139,7 +165,8 @@ namespace CP_SDK.Unity
                             p_Callback?.Invoke(p_Result);
                         }
                         else
-                            ChatPlexSDK.Logger.Error("[CP_SDK.Unity][EnhancedImage.FromFile] Failed to load image " + p_FileName);
+                            ChatPlexSDK.Logger.Error("[CP_SDK.Unity][EnhancedImage.FromFile] Failed to load image " +
+                                                     p_FileName);
                     }
                 );
             }
@@ -147,14 +174,15 @@ namespace CP_SDK.Unity
             {
                 FromRawAnimated(
                     p_ID,
-                    Animation.EAnimationType.AUTODETECT,
+                    EAnimationType.AUTODETECT,
                     File.ReadAllBytes(p_FileName),
-                    (p_Result) =>
+                    p_Result =>
                     {
                         if (p_Result != null)
                             p_Callback?.Invoke(p_Result);
                         else
-                            ChatPlexSDK.Logger.Error("[CP_SDK.Unity][EnhancedImage.FromFile] Failed to load image " + p_FileName);
+                            ChatPlexSDK.Logger.Error("[CP_SDK.Unity][EnhancedImage.FromFile] Failed to load image " +
+                                                     p_FileName);
                     }
                 );
             }
@@ -162,14 +190,15 @@ namespace CP_SDK.Unity
             {
                 FromRawAnimated(
                     p_ID,
-                    Animation.EAnimationType.APNG,
+                    EAnimationType.APNG,
                     File.ReadAllBytes(p_FileName),
-                    (p_Result) =>
+                    p_Result =>
                     {
                         if (p_Result != null)
                             p_Callback?.Invoke(p_Result);
                         else
-                            ChatPlexSDK.Logger.Error("[CP_SDK.Unity][EnhancedImage.FromFile] Failed to load image " + p_FileName);
+                            ChatPlexSDK.Logger.Error("[CP_SDK.Unity][EnhancedImage.FromFile] Failed to load image " +
+                                                     p_FileName);
                     }
                 );
             }
@@ -178,17 +207,21 @@ namespace CP_SDK.Unity
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private static void OnRawStaticCallback(string p_ID, Sprite p_Sprite, Action<EnhancedImage> p_Callback, int p_ForcedHeight = -1)
+        private static void OnRawStaticCallback(
+            string                p_ID,
+            Sprite                p_Sprite,
+            Action<EnhancedImage> p_Callback,
+            int                   p_ForcedHeight = -1)
         {
             /// RUN ON MAIN THREAD
 
-            int l_SpriteWidth = 0;
+            int l_SpriteWidth  = 0;
             int l_SpriteHeight = 0;
 
             if (p_Sprite != null)
             {
-                l_SpriteWidth   = p_Sprite.texture.width;
-                l_SpriteHeight  = p_Sprite.texture.height;
+                l_SpriteWidth  = p_Sprite.texture.width;
+                l_SpriteHeight = p_Sprite.texture.height;
             }
 
             EnhancedImage l_Result = null;
@@ -197,12 +230,12 @@ namespace CP_SDK.Unity
                 if (p_ForcedHeight != -1)
                     ComputeImageSizeForHeight(ref l_SpriteWidth, ref l_SpriteHeight, p_ForcedHeight);
 
-                l_Result = new EnhancedImage()
+                l_Result = new EnhancedImage
                 {
-                    ImageID = p_ID,
-                    Sprite  = p_Sprite,
-                    Width   = l_SpriteWidth,
-                    Height  = l_SpriteHeight,
+                    ImageID            = p_ID,
+                    Sprite             = p_Sprite,
+                    Width              = l_SpriteWidth,
+                    Height             = l_SpriteHeight,
                     AnimControllerData = null
                 };
 
@@ -212,7 +245,16 @@ namespace CP_SDK.Unity
 
             p_Callback?.Invoke(l_Result);
         }
-        private static void OnRawAnimatedCallback(string p_ID, Texture2D p_Texture, Rect[] p_UVs, ushort[] p_Delays, int p_Width, int p_Height, Action<EnhancedImage> p_Callback, int p_ForcedHeight = -1)
+
+        private static void OnRawAnimatedCallback(
+            string                p_ID,
+            Texture2D             p_Texture,
+            Rect[]                p_UVs,
+            ushort[]              p_Delays,
+            int                   p_Width,
+            int                   p_Height,
+            Action<EnhancedImage> p_Callback,
+            int                   p_ForcedHeight = -1)
         {
             /// RUN ON MAIN THREAD
 
@@ -222,21 +264,22 @@ namespace CP_SDK.Unity
                 return;
             }
 
-            var l_AnimControllerData    = Animation.AnimationControllerManager.Instance.Register(p_ID, p_Texture, p_UVs, p_Delays);
-            var l_AnimResult            = null as EnhancedImage;
+            AnimationControllerInstance l_AnimControllerData =
+                AnimationControllerManager.Instance.Register(p_ID, p_Texture, p_UVs, p_Delays);
+            var l_AnimResult = null as EnhancedImage;
 
             if (l_AnimControllerData != null)
             {
                 if (p_ForcedHeight != -1)
                     ComputeImageSizeForHeight(ref p_Width, ref p_Height, p_ForcedHeight);
 
-                l_AnimResult = new EnhancedImage()
+                l_AnimResult = new EnhancedImage
                 {
-                    ImageID             = p_ID,
-                    Sprite              = l_AnimControllerData.FirstFrame,
-                    Width               = p_Width,
-                    Height              = p_Height,
-                    AnimControllerData  = l_AnimControllerData
+                    ImageID            = p_ID,
+                    Sprite             = l_AnimControllerData.FirstFrame,
+                    Width              = p_Width,
+                    Height             = p_Height,
+                    AnimControllerData = l_AnimControllerData
                 };
 
                 if (p_ForcedHeight != -1)
@@ -264,15 +307,15 @@ namespace CP_SDK.Unity
             /// 1:1 ratio quick case
             if (p_SpriteHeight == p_SpriteWidth)
             {
-                p_SpriteWidth   = p_Height;
-                p_SpriteHeight  = p_Height;
+                p_SpriteWidth  = p_Height;
+                p_SpriteHeight = p_Height;
             }
             else
             {
-                double l_Scale = ((double)p_Height) / ((double)p_SpriteHeight);
+                double l_Scale = p_Height / (double)p_SpriteHeight;
 
-                p_SpriteWidth   = (int)(l_Scale * ((double)p_SpriteWidth));
-                p_SpriteHeight  = (int)(l_Scale * ((double)p_SpriteHeight));
+                p_SpriteWidth  = (int)(l_Scale * p_SpriteWidth);
+                p_SpriteHeight = (int)(l_Scale * p_SpriteHeight);
             }
         }
 
@@ -287,7 +330,7 @@ namespace CP_SDK.Unity
         /// <returns></returns>
         private static bool ContainBytePattern(byte[] p_Array, byte[] p_Pattern)
         {
-            var l_PatternPosition = 0;
+            int l_PatternPosition = 0;
             for (int l_I = 0; l_I < p_Array.Length; ++l_I)
             {
                 if (p_Array[l_I] != p_Pattern[l_PatternPosition])

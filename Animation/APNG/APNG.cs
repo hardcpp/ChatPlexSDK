@@ -1,8 +1,8 @@
-﻿using CP_SDK.Animation.APNG.Chunks;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using CP_SDK.Animation.APNG.Chunks;
 
 namespace CP_SDK.Animation.APNG
 {
@@ -11,41 +11,45 @@ namespace CP_SDK.Animation.APNG
     /// </summary>
     public class APNG
     {
-        private Frame m_DefaultImage = new Frame();
-        private List<Frame> m_Frames = new List<Frame>();
-        private Size viewSize;
+        private readonly List<Frame> m_Frames = new List<Frame>();
+        private          Size        viewSize;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        ///     Gets the IHDR Chunk
+        /// Gets the IHDR Chunk
         /// </summary>
         internal IHDRChunk IHDRChunk { get; private set; }
+
         /// <summary>
-        ///     Gets the acTL Chunk
+        /// Gets the acTL Chunk
         /// </summary>
         internal acTLChunk acTLChunk { get; private set; }
+
         /// <summary>
-        ///     Indicate whether the file is a simple PNG.
+        /// Indicate whether the file is a simple PNG.
         /// </summary>
         internal bool IsSimplePNG { get; private set; }
+
         /// <summary>
-        ///     Indicate whether the default image is part of the animation
+        /// Indicate whether the default image is part of the animation
         /// </summary>
         internal bool DefaultImageIsAnimated { get; private set; }
 
         /// <summary>
-        ///     Gets the base image.
-        ///     If IsSimplePNG = True, returns the only image;
-        ///     if False, returns the default image
+        /// Gets the base image.
+        /// If IsSimplePNG = True, returns the only image;
+        /// if False, returns the default image
         /// </summary>
-        internal Frame DefaultImage => m_DefaultImage;
+        internal Frame DefaultImage { get; } = new Frame();
+
         /// <summary>
-        ///     Gets the frame array.
-        ///     If IsSimplePNG = True, returns empty
+        /// Gets the frame array.
+        /// If IsSimplePNG = True, returns empty
         /// </summary>
-        internal Frame[] Frames => IsSimplePNG ? new Frame[] { m_DefaultImage } : m_Frames.ToArray();
+        internal Frame[] Frames => IsSimplePNG ? new[] { DefaultImage } : m_Frames.ToArray();
+
         /// <summary>
         /// Gets the frame count.
         /// </summary>
@@ -61,7 +65,7 @@ namespace CP_SDK.Animation.APNG
         /// <param name="p_Stream">The stream.</param>
         public static APNG FromStream(MemoryStream p_Stream)
         {
-            APNG l_Result = new APNG();
+            var l_Result = new APNG();
             l_Result.Load(p_Stream);
 
             return l_Result;
@@ -85,10 +89,10 @@ namespace CP_SDK.Animation.APNG
 
             viewSize = new Size(IHDRChunk.Width, IHDRChunk.Height);
 
-            var l_Chunk                 = null as Chunk;
-            var l_Frame                 = null as Frame;
-            var l_OtherChunks           = new List<OtherChunk>();
-            var l_IsIDATAlreadyParsed   = false;
+            var  l_Chunk               = null as Chunk;
+            var  l_Frame               = null as Frame;
+            var  l_OtherChunks         = new List<OtherChunk>();
+            bool l_IsIDATAlreadyParsed = false;
 
             do
             {
@@ -113,8 +117,8 @@ namespace CP_SDK.Animation.APNG
                         if (acTLChunk == null)
                             IsSimplePNG = true;
 
-                        m_DefaultImage.IHDRChunk = IHDRChunk;
-                        m_DefaultImage.AddIDATChunk(new IDATChunk(l_Chunk));
+                        DefaultImage.IHDRChunk = IHDRChunk;
+                        DefaultImage.AddIDATChunk(new IDATChunk(l_Chunk));
                         l_IsIDATAlreadyParsed = true;
                         break;
 
@@ -137,7 +141,7 @@ namespace CP_SDK.Animation.APNG
                             };
                         }
                         else
-                            m_DefaultImage.fcTLChunk = new fcTLChunk(l_Chunk);
+                            DefaultImage.fcTLChunk = new fcTLChunk(l_Chunk);
 
                         break;
 
@@ -158,28 +162,24 @@ namespace CP_SDK.Animation.APNG
                         if (DefaultImage.IDATChunks.Count != 0)
                             DefaultImage.IENDChunk = new IENDChunk(l_Chunk);
 
-                        foreach (Frame f in m_Frames)
-                        {
-                            f.IENDChunk = new IENDChunk(l_Chunk);
-                        }
+                        foreach (Frame f in m_Frames) f.IENDChunk = new IENDChunk(l_Chunk);
 
                         break;
 
                     default:
                         l_OtherChunks.Add(new OtherChunk(l_Chunk));
                         break;
-
                 }
             } while (l_Chunk.ChunkType != "IEND");
 
 
-            if (m_DefaultImage.fcTLChunk != null)
+            if (DefaultImage.fcTLChunk != null)
             {
-                m_Frames.Insert(0, m_DefaultImage);
+                m_Frames.Insert(0, DefaultImage);
                 DefaultImageIsAnimated = true;
             }
             else
-                l_OtherChunks.ForEach(m_DefaultImage.AddOtherChunk);
+                l_OtherChunks.ForEach(DefaultImage.AddOtherChunk);
 
             m_Frames.ForEach(x => l_OtherChunks.ForEach(x.AddOtherChunk));
         }

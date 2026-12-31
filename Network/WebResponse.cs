@@ -1,10 +1,10 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using System;
+﻿using System;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 #if CP_SDK_UNITY
 using UnityEngine.Networking;
 #endif
@@ -16,8 +16,7 @@ namespace CP_SDK.Network
     /// </summary>
     public sealed class WebResponse
     {
-        private byte[] m_BodyBytes;
-        private string m_BodyString = null;
+        private string m_BodyString;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -26,22 +25,27 @@ namespace CP_SDK.Network
         /// Result code
         /// </summary>
         public readonly HttpStatusCode StatusCode;
+
         /// <summary>
         /// Reason phrase
         /// </summary>
         public readonly string ReasonPhrase;
+
         /// <summary>
         /// Is success
         /// </summary>
         public readonly bool IsSuccessStatusCode;
+
         /// <summary>
         /// Should retry
         /// </summary>
         public readonly bool ShouldRetry;
+
         /// <summary>
         /// Response bytes
         /// </summary>
-        public byte[] BodyBytes => m_BodyBytes;
+        public byte[] BodyBytes { get; private set; }
+
         /// <summary>
         /// Response string
         /// </summary>
@@ -51,13 +55,16 @@ namespace CP_SDK.Network
             {
                 if (m_BodyString == null)
                 {
-                    if (m_BodyBytes?.Length > 0)
+                    if (BodyBytes?.Length > 0)
                     {
-                        var l_Preamble = Encoding.UTF8.GetPreamble();
-                        if (l_Preamble?.Length > 0 && m_BodyBytes.Length >= l_Preamble.Length && m_BodyBytes.Take(l_Preamble.Length).SequenceEqual(l_Preamble))
-                            m_BodyString = Encoding.UTF8.GetString(m_BodyBytes, l_Preamble.Length, m_BodyBytes.Length - l_Preamble.Length);
+                        byte[] l_Preamble = Encoding.UTF8.GetPreamble();
+                        if (l_Preamble?.Length > 0 && BodyBytes.Length >= l_Preamble.Length &&
+                            BodyBytes.Take(l_Preamble.Length).SequenceEqual(l_Preamble))
+                            m_BodyString =
+                                Encoding.UTF8.GetString(BodyBytes, l_Preamble.Length,
+                                                        BodyBytes.Length - l_Preamble.Length);
                         else
-                            m_BodyString = Encoding.UTF8.GetString(m_BodyBytes);
+                            m_BodyString = Encoding.UTF8.GetString(BodyBytes);
                     }
                     else
                         m_BodyString = string.Empty;
@@ -79,7 +86,9 @@ namespace CP_SDK.Network
             StatusCode          = p_Response.StatusCode;
             ReasonPhrase        = p_Response.ReasonPhrase;
             IsSuccessStatusCode = p_Response.IsSuccessStatusCode;
-            ShouldRetry         = IsSuccessStatusCode ? false : ((int)p_Response.StatusCode < 400 || (int)p_Response.StatusCode >= 500);
+            ShouldRetry = IsSuccessStatusCode
+                ? false
+                : (int)p_Response.StatusCode < 400 || (int)p_Response.StatusCode >= 500;
         }
 
 #if CP_SDK_UNITY
@@ -89,12 +98,12 @@ namespace CP_SDK.Network
         /// <param name="p_Request">Reply status</param>
         public WebResponse(UnityWebRequest p_Request)
         {
-            StatusCode          = (HttpStatusCode)p_Request.responseCode;
-            ReasonPhrase        = p_Request.error;
+            StatusCode = (HttpStatusCode)p_Request.responseCode;
+            ReasonPhrase = p_Request.error;
             IsSuccessStatusCode = !(p_Request.isHttpError || p_Request.isNetworkError);
-            ShouldRetry         = IsSuccessStatusCode ? false : (p_Request.responseCode < 400 || p_Request.responseCode >= 500);
+            ShouldRetry = IsSuccessStatusCode ? false : p_Request.responseCode < 400 || p_Request.responseCode >= 500;
 
-            m_BodyBytes         = p_Request.downloadHandler.data;
+            BodyBytes = p_Request.downloadHandler.data;
         }
 #endif
 
@@ -106,7 +115,7 @@ namespace CP_SDK.Network
         /// </summary>
         /// <param name="p_BodyBytes">Body bytes</param>
         internal void Populate(byte[] p_BodyBytes)
-            => m_BodyBytes = p_BodyBytes;
+            => BodyBytes = p_BodyBytes;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -123,10 +132,14 @@ namespace CP_SDK.Network
             {
                 p_JObject = JObject.Parse(BodyString);
             }
-            catch (Exception) { return false; }
+            catch (Exception)
+            {
+                return false;
+            }
 
             return p_JObject != null;
         }
+
         /// <summary>
         /// Get Object from serialized JSON
         /// </summary>
@@ -140,7 +153,10 @@ namespace CP_SDK.Network
             {
                 p_JObject = JsonConvert.DeserializeObject<T>(BodyString);
             }
-            catch (Exception) { return false; }
+            catch (Exception)
+            {
+                return false;
+            }
 
             return p_JObject != null;
         }

@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using CP_SDK.UI.Components;
+using CP_SDK.UI.Views;
 using UnityEngine;
 
 namespace CP_SDK.UI
@@ -9,32 +11,39 @@ namespace CP_SDK.UI
     /// </summary>
     public class ModMenu : MonoBehaviour
     {
-        private static ModMenu                  m_Instance      = null;
-        private static List<ModButton>          m_ModButtons    = new List<ModButton>();
-        private static IReadOnlyList<ModButton> m_ModButtonsRO  = null;
+        private static readonly List<ModButton>          m_ModButtons = new List<ModButton>();
+        private static          IReadOnlyList<ModButton> m_ModButtonsRO;
+        private                 CFloatingPanel           m_Screen;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private Transform                   m_ScreenContainer   = null;
-        private Components.CFloatingPanel   m_Screen            = null;
-        private Views.ModMenuView           m_View              = null;
+        private ModMenuView m_View;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public static ModMenu                   Instance => m_Instance;
-        public static IReadOnlyList<ModButton>  ModButtons { get { if (m_ModButtonsRO == null) m_ModButtonsRO = m_ModButtons.AsReadOnly(); return m_ModButtonsRO; } }
+        public static ModMenu Instance { get; private set; }
 
-        public static event Action              OnCreated;
-        public static event Action<ModButton>   OnModButtonRegistered;
-        public static event Action<ModButton>   OnModButtonChanged;
+        public static IReadOnlyList<ModButton> ModButtons
+        {
+            get
+            {
+                if (m_ModButtonsRO == null) m_ModButtonsRO = m_ModButtons.AsReadOnly();
+                return m_ModButtonsRO;
+            }
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public Transform                    ScreenContainer => m_ScreenContainer;
-        public Components.CFloatingPanel    Screen          => m_Screen;
+        public Transform ScreenContainer { get; private set; }
+
+        public CFloatingPanel Screen => m_Screen;
+
+        public static event Action            OnCreated;
+        public static event Action<ModButton> OnModButtonRegistered;
+        public static event Action<ModButton> OnModButtonChanged;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -44,34 +53,37 @@ namespace CP_SDK.UI
         /// </summary>
         internal static void Create()
         {
-            if (m_Instance)
+            if (Instance)
                 return;
 
-            m_Instance = new GameObject("[CP_SDK.UI.ModMenu]", typeof(ModMenu)).GetComponent<ModMenu>();
-            GameObject.DontDestroyOnLoad(m_Instance.gameObject);
+            Instance = new GameObject("[CP_SDK.UI.ModMenu]", typeof(ModMenu)).GetComponent<ModMenu>();
+            DontDestroyOnLoad(Instance.gameObject);
 
-            ChatPlexSDK.OnGenericSceneChange += (p_Scene) => {
+            ChatPlexSDK.OnGenericSceneChange += p_Scene =>
+            {
                 if (p_Scene == EGenericScene.Menu)
                     return;
 
-                m_Instance?.Dismiss();
+                Instance?.Dismiss();
             };
 
-            m_Instance.Dismiss();
+            Instance.Dismiss();
         }
+
         /// <summary>
         /// Destroy
         /// </summary>
         internal static void Destroy()
         {
-            if (!m_Instance)
+            if (!Instance)
                 return;
 
-            UISystem.DestroyUI(ref m_Instance.m_Screen, ref m_Instance.m_View);
+            UISystem.DestroyUI(ref Instance.m_Screen, ref Instance.m_View);
 
-            GameObject.Destroy(m_Instance.gameObject);
-            m_Instance = null;
+            Destroy(Instance.gameObject);
+            Instance = null;
         }
+
         /// <summary>
         /// Register a mod button
         /// </summary>
@@ -84,29 +96,36 @@ namespace CP_SDK.UI
             m_ModButtons.Add(p_Button);
             m_ModButtons.Sort((x, y) => x.Text.CompareTo(y.Text));
 
-            if (m_Instance && m_Instance.m_View)
-                m_Instance.m_View.Refresh();
+            if (Instance && Instance.m_View)
+                Instance.m_View.Refresh();
 
-            try { OnModButtonRegistered?.Invoke(p_Button); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI][ModMenu.Register] Error:");
+                OnModButtonRegistered?.Invoke(p_Button);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI][ModMenu.Register] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// Fire on changed
         /// </summary>
         /// <param name="p_Button">On button changed</param>
         internal static void FireOnModButtonChanged(ModButton p_Button)
         {
-            if (m_Instance && m_Instance.m_View && m_Instance.m_View.gameObject.activeInHierarchy)
-                m_Instance.m_View.Refresh();
+            if (Instance && Instance.m_View && Instance.m_View.gameObject.activeInHierarchy)
+                Instance.m_View.Refresh();
 
-            try { OnModButtonChanged?.Invoke(p_Button); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI][ModMenu.FireOnModButtonChanged] Error:");
+                OnModButtonChanged?.Invoke(p_Button);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI][ModMenu.FireOnModButtonChanged] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -119,7 +138,7 @@ namespace CP_SDK.UI
         /// </summary>
         public void Present()
         {
-            if (!m_ScreenContainer)
+            if (!ScreenContainer)
                 Init();
 
             if (gameObject.activeSelf)
@@ -127,6 +146,7 @@ namespace CP_SDK.UI
 
             gameObject.SetActive(true);
         }
+
         /// <summary>
         /// Dismiss the mod menu
         /// </summary>
@@ -149,22 +169,26 @@ namespace CP_SDK.UI
             transform.position   = Vector3.zero;
             transform.localScale = new Vector3(1.5f, 1.5f, 1.5f);
 
-            m_ScreenContainer = new GameObject("[CP_SDK.UI.ModMenu.ScreenContainer]").transform;
-            m_ScreenContainer.SetParent(transform, false);
-            m_ScreenContainer.localPosition = new Vector3(0.00f, 0.85f, 2.90f);
+            ScreenContainer = new GameObject("[CP_SDK.UI.ModMenu.ScreenContainer]").transform;
+            ScreenContainer.SetParent(transform, false);
+            ScreenContainer.localPosition = new Vector3(0.00f, 0.85f, 2.90f);
 
-            m_Screen    = UISystem.FloatingPanelFactory.Create("[CP_SDK.UI.ModMenu.ScreenContainer.Screen]", m_ScreenContainer);
-            m_View      = UISystem.CreateViewController<Views.ModMenuView>();
+            m_Screen = UISystem.FloatingPanelFactory.Create("[CP_SDK.UI.ModMenu.ScreenContainer.Screen]",
+                                                            ScreenContainer);
+            m_View = UISystem.CreateViewController<ModMenuView>();
             m_Screen.SetTransformDirect(new Vector3(-2.60f, 0.00f, -0.815f), new Vector3(0.00f, -40.00f, 0.00f));
             m_Screen.SetSize(new Vector2(120.0f, 80.0f));
             m_Screen.SetRadius(0.0f);
             m_Screen.SetBackground(false);
             m_Screen.SetViewController(m_View);
 
-            try { OnCreated?.Invoke(); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI][ModMenu.Init] Error:");
+                OnCreated?.Invoke();
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI][ModMenu.Init] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
 

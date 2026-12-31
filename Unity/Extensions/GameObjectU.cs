@@ -25,6 +25,7 @@ namespace CP_SDK.Unity.Extensions
                     ChangerLayerRecursive(l_Transform.gameObject, p_Layer);
             }
         }
+
         /// <summary>
         /// Find common root between 2 game objects
         /// </summary>
@@ -36,10 +37,10 @@ namespace CP_SDK.Unity.Extensions
             if (!p_Left || !p_Right)
                 return null;
 
-            var l_LeftTransform = p_Left.transform;
+            Transform l_LeftTransform = p_Left.transform;
             while (l_LeftTransform)
             {
-                var l_RightTransform = p_Right.transform;
+                Transform l_RightTransform = p_Right.transform;
                 while (l_RightTransform)
                 {
                     if (l_LeftTransform == l_RightTransform)
@@ -53,6 +54,7 @@ namespace CP_SDK.Unity.Extensions
 
             return null;
         }
+
         /// <summary>
         /// Destroy child gameobjects
         /// </summary>
@@ -62,11 +64,9 @@ namespace CP_SDK.Unity.Extensions
             if (!p_This)
                 return;
 
-            var l_ChildCount = p_This.transform.childCount;
-            for (var l_I = (l_ChildCount - 1); l_I >= 0; l_I--)
-            {
+            int l_ChildCount = p_This.transform.childCount;
+            for (int l_I = l_ChildCount - 1; l_I >= 0; l_I--)
                 GameObject.Destroy(p_This.transform.GetChild(l_I).gameObject);
-            }
         }
     }
 }

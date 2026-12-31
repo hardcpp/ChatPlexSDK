@@ -7,6 +7,5 @@ namespace CP_SDK.Pool
     /// </summary>
     public class ListPool<T> : CollectionPool<List<T>, T>
     {
-
     }
 }

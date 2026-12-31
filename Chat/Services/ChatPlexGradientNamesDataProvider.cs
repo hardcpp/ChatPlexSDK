@@ -1,12 +1,12 @@
-﻿using CP_SDK.Chat.Interfaces;
-using CP_SDK.Chat.Models;
-using CP_SDK.Unity.Extensions;
-using Newtonsoft.Json;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Chat.Models;
+using CP_SDK.Unity.Extensions;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace CP_SDK.Chat.Services
@@ -18,29 +18,34 @@ namespace CP_SDK.Chat.Services
         /// </summary>
         private struct CachedPaintStop
         {
-            [JsonProperty] internal float Stop;
+            [JsonProperty] internal float   Stop;
             [JsonProperty] internal Color32 StopColor;
         }
+
         private struct CustomPaint
         {
 #pragma warning disable CS0649
             [JsonProperty] internal object[][] Stops;
-            [JsonProperty] internal string[] Users;
+            [JsonProperty] internal string[]   Users;
 #pragma warning restore CS0649
         }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private string                                          m_GradientNamesURL  = "";
-        private HttpClient                                      m_HTTPClient        = new HttpClient();
-        private ConcurrentDictionary<string, CachedPaintStop[]> m_Paints            = new ConcurrentDictionary<string, CachedPaintStop[]>();
-        private ConcurrentDictionary<string, string>            m_PaintCache        = new ConcurrentDictionary<string, string>();
+        private readonly string     m_GradientNamesURL = "";
+        private readonly HttpClient m_HTTPClient       = new HttpClient();
+
+        private readonly ConcurrentDictionary<string, CachedPaintStop[]> m_Paints =
+            new ConcurrentDictionary<string, CachedPaintStop[]>();
+
+        private readonly ConcurrentDictionary<string, string> m_PaintCache = new ConcurrentDictionary<string, string>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } = new ConcurrentDictionary<string, ChatResourceData>();
+        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } =
+            new ConcurrentDictionary<string, ChatResourceData>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -66,7 +71,7 @@ namespace CP_SDK.Chat.Services
         /// <returns></returns>
         public async Task TryRequestResources(string p_ChannelID, string p_ChannelName, string p_AccessToken)
         {
-            var l_IsGlobal = string.IsNullOrEmpty(p_ChannelID);
+            bool l_IsGlobal = string.IsNullOrEmpty(p_ChannelID);
             if (!l_IsGlobal)
                 return;
 
@@ -76,7 +81,8 @@ namespace CP_SDK.Chat.Services
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] Error:");
+                ChatPlexSDK.Logger.Error(
+                    "[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -96,6 +102,7 @@ namespace CP_SDK.Chat.Services
             p_Data = null;
             return false;
         }
+
         /// <summary>
         /// Try get a custom user display name
         /// </summary>
@@ -109,23 +116,32 @@ namespace CP_SDK.Chat.Services
             if (string.IsNullOrEmpty(p_UserID))
                 return false;
 
-            if (m_PaintCache.TryGetValue(p_UserID, out var l_Cached))
+            if (m_PaintCache.TryGetValue(p_UserID, out string l_Cached))
             {
                 p_PaintedName = l_Cached;
                 return true;
             }
-            else if (m_Paints.TryGetValue(p_UserID, out var l_Paint))
+
+            if (m_Paints.TryGetValue(p_UserID, out CachedPaintStop[] l_Paint))
             {
-                var l_PaintedName = "";
+                string l_PaintedName = "";
                 for (int l_C = 0; l_C < p_Default.Length; ++l_C)
                 {
-                    var l_Progress = (float)l_C / (float)p_Default.Length;
-                    var l_StopA = new CachedPaintStop() { Stop = -1f, StopColor = Color.black };
-                    var l_StopB = new CachedPaintStop() { Stop = -1f, StopColor = Color.black };
+                    float l_Progress = l_C / (float)p_Default.Length;
+                    var l_StopA = new CachedPaintStop
+                    {
+                        Stop      = -1f,
+                        StopColor = Color.black
+                    };
+                    var l_StopB = new CachedPaintStop
+                    {
+                        Stop      = -1f,
+                        StopColor = Color.black
+                    };
 
                     for (int l_S = 0; l_S < l_Paint.Length; ++l_S)
                     {
-                        var l_CurrentStop = l_Paint[l_S];
+                        CachedPaintStop l_CurrentStop = l_Paint[l_S];
                         if (l_CurrentStop.Stop >= l_StopA.Stop && l_CurrentStop.Stop <= l_Progress)
                             l_StopA = l_CurrentStop;
                         else if (l_CurrentStop.Stop >= l_Progress)
@@ -135,7 +151,8 @@ namespace CP_SDK.Chat.Services
                         }
                     }
 
-                    var l_Color = Color.Lerp(l_StopA.StopColor, l_StopB.StopColor, (l_Progress - l_StopA.Stop) / (l_StopB.Stop - l_StopA.Stop));
+                    Color l_Color = Color.Lerp(l_StopA.StopColor, l_StopB.StopColor,
+                                               (l_Progress - l_StopA.Stop) / (l_StopB.Stop - l_StopA.Stop));
                     l_PaintedName += "<color=" + ColorU.ToHexRGBA(l_Color) + ">" + p_Default[l_C] + "</color>";
                 }
 
@@ -160,36 +177,40 @@ namespace CP_SDK.Chat.Services
             if (string.IsNullOrEmpty(m_GradientNamesURL))
                 return;
 
-            ChatPlexSDK.Logger.Debug($"[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] {m_GradientNamesURL}");
+            ChatPlexSDK.Logger.Debug(
+                $"[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] {m_GradientNamesURL}");
 
             using (var l_Message = new HttpRequestMessage(HttpMethod.Get, m_GradientNamesURL))
             {
-                var l_Response = await m_HTTPClient.SendAsync(l_Message).ConfigureAwait(false);
+                HttpResponseMessage l_Response = await m_HTTPClient.SendAsync(l_Message).ConfigureAwait(false);
                 if (l_Response.IsSuccessStatusCode)
                 {
-                    var l_CustomPaintings = JsonConvert.DeserializeObject<CustomPaint[]>(await l_Response.Content.ReadAsStringAsync().ConfigureAwait(false));
-                    var l_Count = 0;
+                    CustomPaint[] l_CustomPaintings =
+                        JsonConvert.DeserializeObject<CustomPaint[]>(
+                            await l_Response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                    int l_Count = 0;
 
                     for (int l_I = 0; l_I < l_CustomPaintings.Length; ++l_I)
                     {
-                        var l_CustomPainting    = l_CustomPaintings[l_I];
-                        var l_StopsS            = l_CustomPainting.Stops[0];
-                        var l_StopsC            = l_CustomPainting.Stops[1];
-                        var l_Converted         = new List<CachedPaintStop>();
+                        CustomPaint l_CustomPainting = l_CustomPaintings[l_I];
+                        object[]    l_StopsS         = l_CustomPainting.Stops[0];
+                        object[]    l_StopsC         = l_CustomPainting.Stops[1];
+                        var         l_Converted      = new List<CachedPaintStop>();
 
                         for (int l_SI = 0; l_SI < l_StopsS.Length; ++l_SI)
                         {
-                            l_Converted.Add(new CachedPaintStop()
+                            l_Converted.Add(new CachedPaintStop
                             {
-                                Stop        = float.Parse(l_StopsS[l_SI].ToString()),
-                                StopColor   = ColorU.ToUnityColor(((string)l_StopsC[l_SI]))
+                                Stop =
+                                    float.Parse(l_StopsS[l_SI].ToString()),
+                                StopColor = ColorU.ToUnityColor((string)l_StopsC[l_SI])
                             });
                         }
 
-                        var l_AsArray = l_Converted.ToArray();
+                        CachedPaintStop[] l_AsArray = l_Converted.ToArray();
                         for (int l_UI = 0; l_UI < l_CustomPainting.Users.Length; ++l_UI)
                         {
-                            var l_UserID = l_CustomPainting.Users[l_UI];
+                            string l_UserID = l_CustomPainting.Users[l_UI];
                             if (m_Paints.ContainsKey(l_UserID))
                                 m_Paints[l_UserID] = l_AsArray;
                             else
@@ -198,10 +219,12 @@ namespace CP_SDK.Chat.Services
                         }
                     }
 
-                    ChatPlexSDK.Logger.Debug($"[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] Success caching {l_Count} gradient names.");
+                    ChatPlexSDK.Logger.Debug(
+                        $"[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] Success caching {l_Count} gradient names.");
                 }
                 else
-                    ChatPlexSDK.Logger.Error($"[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] Unsuccessful status code when requesting gradient names: {l_Response.ReasonPhrase}");
+                    ChatPlexSDK.Logger.Error(
+                        $"[CP_SDK.Chat.Services][ChatPlexGlobalDataProvider.TryRequestResources] Unsuccessful status code when requesting gradient names: {l_Response.ReasonPhrase}");
             }
 
             m_PaintCache.Clear();

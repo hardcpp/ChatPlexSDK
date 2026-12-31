@@ -1,6 +1,6 @@
-﻿using Newtonsoft.Json.Linq;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System;
+using CP_SDK.Security;
+using Newtonsoft.Json.Linq;
 
 namespace CP_SDK.OBS
 {
@@ -11,18 +11,18 @@ namespace CP_SDK.OBS
     {
         private static void Handle_SMSG_HELLO(JObject p_JObject)
         {
-            var l_Reply = new JObject()
+            var l_Reply = new JObject
             {
-                ["rpcVersion"]          = p_JObject.Value<int>("rpcVersion"),
+                ["rpcVersion"] = p_JObject.Value<int>("rpcVersion")
                 //["eventSubscriptions"]  = 33
             };
 
-            if (p_JObject.TryGetValue("authentication", out var l_JAuthentication))
+            if (p_JObject.TryGetValue("authentication", out JToken l_JAuthentication))
             {
-                var l_Challenge     = l_JAuthentication["challenge"]?.Value<string>() ?? "";
-                var l_Salt          = l_JAuthentication["salt"]?.Value<string>() ?? "";
-                var l_Secret        = System.Convert.ToBase64String(Security.SHA256.GetHash(OBSModSettings.Instance.Password + l_Salt));
-                var l_AuthResponse  = System.Convert.ToBase64String(Security.SHA256.GetHash(l_Secret + l_Challenge));
+                string l_Challenge = l_JAuthentication["challenge"]?.Value<string>() ?? "";
+                string l_Salt = l_JAuthentication["salt"]?.Value<string>() ?? "";
+                string l_Secret = Convert.ToBase64String(SHA256.GetHash(OBSModSettings.Instance.Password + l_Salt));
+                string l_AuthResponse = Convert.ToBase64String(SHA256.GetHash(l_Secret + l_Challenge));
 
                 l_Reply["authentication"] = l_AuthResponse;
             }
@@ -45,9 +45,9 @@ namespace CP_SDK.OBS
 
         private static void Handle_SMSG_EVENT(JObject p_JObject)
         {
-            var l_EventType = p_JObject["eventType"]?.Value<string>() ?? string.Empty;
+            string l_EventType = p_JObject["eventType"]?.Value<string>() ?? string.Empty;
 
-            p_JObject.TryGetValue("eventData", out var l_EventData);
+            p_JObject.TryGetValue("eventData", out JToken l_EventData);
 
             switch (l_EventType)
             {
@@ -77,11 +77,11 @@ namespace CP_SDK.OBS
 
         private static void Handle_SMSG_REQUEST_RESPONSE(JObject p_JObject)
         {
-            var l_RequestID     = p_JObject["requestId"]?.Value<string>() ?? string.Empty;
-            var l_RequestType   = p_JObject["requestType"]?.Value<string>() ?? string.Empty;
-            var l_Result        = p_JObject["requestStatus"]?["result"]?.Value<bool>() ?? false;
+            string l_RequestID   = p_JObject["requestId"]?.Value<string>()              ?? string.Empty;
+            string l_RequestType = p_JObject["requestType"]?.Value<string>()            ?? string.Empty;
+            bool   l_Result      = p_JObject["requestStatus"]?["result"]?.Value<bool>() ?? false;
 
-            p_JObject.TryGetValue("responseData", out var l_ResponseData);
+            p_JObject.TryGetValue("responseData", out JToken l_ResponseData);
 
             switch (l_RequestType)
             {
@@ -114,8 +114,8 @@ namespace CP_SDK.OBS
 
         private static void Handle_SMSG_REQUEST_BATCH_RESPONSE(JObject p_JObject)
         {
-            var l_MasterRequestID   = p_JObject["requestId"]?.Value<string>() ?? string.Empty;
-            var l_Results           = p_JObject["results"] as JArray;
+            string l_MasterRequestID = p_JObject["requestId"]?.Value<string>() ?? string.Empty;
+            var    l_Results         = p_JObject["results"] as JArray;
 
             foreach (JObject l_Result in l_Results)
                 Handle_SMSG_REQUEST_RESPONSE(l_Result);

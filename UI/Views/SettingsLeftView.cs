@@ -1,7 +1,9 @@
-﻿using CP_SDK.XUI;
-using System.Reflection;
+﻿using System.Reflection;
+using CP_SDK.Unity;
+using CP_SDK.XUI;
 using UnityEngine;
 using UnityEngine.UI;
+using Resources = CP_SDK.Misc.Resources;
 
 namespace CP_SDK.UI.Views
 {
@@ -10,15 +12,11 @@ namespace CP_SDK.UI.Views
     /// </summary>
     public sealed class SettingsLeftView : ViewController<SettingsLeftView>
     {
-        private XUIText             m_StatusText;
-        private XUIText             m_SubscriptionText;
-        private XUIPrimaryButton    m_PrimaryButton;
-        private XUISecondaryButton  m_SecondaryButton;
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        private bool m_IsLinking = false;
+        private bool m_IsLinking;
+        private XUIPrimaryButton m_PrimaryButton;
+        private XUISecondaryButton m_SecondaryButton;
+        private XUIText m_StatusText;
+        private XUIText m_SubscriptionText;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -26,59 +24,54 @@ namespace CP_SDK.UI.Views
         /// <summary>
         /// On view creation
         /// </summary>
-        protected override sealed void OnViewCreation()
+        protected override void OnViewCreation()
         {
-            var l_Bytes     = Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK._Resources.ChatPlexLogoTransparent.png");
-            var l_Sprite    = Unity.SpriteU.CreateFromRaw(l_Bytes);
+            byte[] l_Bytes = Resources.FromRelPath(Assembly.GetExecutingAssembly(),
+                                                   "CP_SDK._Resources.ChatPlexLogoTransparent.png");
+            Sprite l_Sprite = SpriteU.CreateFromRaw(l_Bytes);
 
             Templates.FullRectLayout(
-                Templates.TitleBar("ChatPlex Account"),
-
-                XUIPrimaryButton.Make("")
-                    .SetBackgroundSprite(null)
-                    .SetIconSprite(l_Sprite)
-                    .SetWidth(52)
-                    .SetHeight(52),
-
-                XUIText.Make("Not connected")
-                    .Bind(ref m_StatusText),
-
-                XUIText.Make(" ")
-                    .Bind(ref m_SubscriptionText),
-
-                XUIVLayout.Make(
-                    XUIPrimaryButton.Make("Connect", OnPrimaryButtonPressed)
-                        .Bind(ref m_PrimaryButton),
-                    XUISecondaryButton.Make("Disconnect", OnSecondaryButtonPressed)
-                        .Bind(ref m_SecondaryButton)
+                    Templates.TitleBar("ChatPlex Account"),
+                    XUIPrimaryButton.Make("")
+                        .SetBackgroundSprite(null)
+                        .SetIconSprite(l_Sprite)
+                        .SetWidth(52)
+                        .SetHeight(52),
+                    XUIText.Make("Not connected")
+                        .Bind(ref m_StatusText),
+                    XUIText.Make(" ")
+                        .Bind(ref m_SubscriptionText),
+                    XUIVLayout.Make(
+                            XUIPrimaryButton.Make("Connect", OnPrimaryButtonPressed)
+                                .Bind(ref m_PrimaryButton),
+                            XUISecondaryButton.Make("Disconnect", OnSecondaryButtonPressed)
+                                .Bind(ref m_SecondaryButton)
+                        )
+                        .SetWidth(60f)
+                        .SetPadding(0)
+                        .ForEachDirect<XUIPrimaryButton>(y =>
+                        {
+                            y.SetHeight(8f);
+                            y.OnReady(x => x.CSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained);
+                        })
+                        .ForEachDirect<XUISecondaryButton>(y =>
+                        {
+                            y.SetHeight(8f);
+                            y.OnReady(x => x.CSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained);
+                        })
                 )
-                .SetWidth(60f)
-                .SetPadding(0)
-                .ForEachDirect<XUIPrimaryButton>(y =>
-                {
-                    y.SetHeight(8f);
-                    y.OnReady((x) => x.CSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained);
-                })
-                .ForEachDirect<XUISecondaryButton>(y =>
-                {
-                    y.SetHeight(8f);
-                    y.OnReady((x) => x.CSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained);
-                })
-            )
-            .SetBackground(true, null, true)
-            .BuildUI(transform);
+                .SetBackground(true, null, true)
+                .BuildUI(transform);
 
             ChatPlexService.StateChanged += ChatPlexService_StateChanged;
 
             ChatPlexService_StateChanged(ChatPlexService.State, ChatPlexService.State);
         }
+
         /// <summary>
         /// On view deactivation
         /// </summary>
-        protected sealed override void OnViewDeactivation()
-        {
-            ChatPlexService.StateChanged -= ChatPlexService_StateChanged;
-        }
+        protected override void OnViewDeactivation() => ChatPlexService.StateChanged -= ChatPlexService_StateChanged;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -94,24 +87,22 @@ namespace CP_SDK.UI.Views
                 ChatPlexService.StartLinking();
                 ShowLoadingModal("Loading...", true, OnLoadingCancel);
             }
-            else if (ChatPlexService.State == ChatPlexService.EState.Error || ChatPlexService.State == ChatPlexService.EState.Connected)
-            {
-                ChatPlexService.Refresh();
-            }
+            else if (ChatPlexService.State == ChatPlexService.EState.Error ||
+                     ChatPlexService.State == ChatPlexService.EState.Connected) ChatPlexService.Refresh();
         }
+
         /// <summary>
         /// On secondary button pressed
         /// </summary>
-        private void OnSecondaryButtonPressed()
-        {
-            ChatPlexService.Disconnect();
-        }
+        private void OnSecondaryButtonPressed() => ChatPlexService.Disconnect();
+
         /// <summary>
         /// On Loading cancel
         /// </summary>
         private void OnLoadingCancel()
         {
-            if (ChatPlexService.State == ChatPlexService.EState.LinkRequest || ChatPlexService.State == ChatPlexService.EState.LinkWait)
+            if (ChatPlexService.State == ChatPlexService.EState.LinkRequest ||
+                ChatPlexService.State == ChatPlexService.EState.LinkWait)
             {
                 m_IsLinking = false;
                 ChatPlexService.StopLinking();
@@ -128,14 +119,16 @@ namespace CP_SDK.UI.Views
         /// <param name="newState">New state</param>
         private void ChatPlexService_StateChanged(ChatPlexService.EState oldState, ChatPlexService.EState newState)
         {
-            Unity.MTMainThreadInvoker.Enqueue(() =>
+            MTMainThreadInvoker.Enqueue(() =>
             {
                 if (m_IsLinking)
                 {
                     if (newState == ChatPlexService.EState.LinkRequest)
                         ShowLoadingModal("Creating link request...", true, OnLoadingCancel);
                     else if (newState == ChatPlexService.EState.LinkWait)
-                        ShowLoadingModal($"Go to https://chatplex.org/link and the input following code\n{ChatPlexService.LinkCode}", true, OnLoadingCancel);
+                        ShowLoadingModal(
+                            $"Go to https://chatplex.org/link and the input following code\n{ChatPlexService.LinkCode}",
+                            true, OnLoadingCancel);
                     else if (newState == ChatPlexService.EState.Error)
                     {
                         m_IsLinking = false;

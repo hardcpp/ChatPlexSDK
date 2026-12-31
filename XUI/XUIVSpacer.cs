@@ -1,12 +1,17 @@
-﻿namespace CP_SDK.XUI
+﻿using CP_SDK.UI.Components;
+
+namespace CP_SDK.XUI
 {
     /// <summary>
     /// CVLayout XUI Element
     /// </summary>
     public class XUIVSpacer
-        : _XUIHOrVSpacer<XUIVSpacer, UI.Components.CVLayout>
+        : _XUIHOrVSpacer<XUIVSpacer, CVLayout>
     {
-        protected XUIVSpacer(string p_Name, float p_Spacing) : base(p_Name, p_Spacing) { }
+        protected XUIVSpacer(string p_Name, float p_Spacing)
+            : base(p_Name, p_Spacing)
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -17,6 +22,7 @@
         /// <param name="p_Spacing">Spacing</param>
         public static XUIVSpacer Make(float p_Spacing)
             => new XUIVSpacer("XUIVSpacer", p_Spacing);
+
         /// <summary>
         /// Constructor
         /// </summary>

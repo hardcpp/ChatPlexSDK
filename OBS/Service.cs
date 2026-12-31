@@ -1,9 +1,12 @@
-﻿using Newtonsoft.Json.Linq;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.WebSockets;
+using CP_SDK.Network;
+using CP_SDK.OBS.Models;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace CP_SDK.OBS
 {
@@ -12,17 +15,15 @@ namespace CP_SDK.OBS
     /// </summary>
     public partial class Service
     {
-        private static Network.WebSocketClient                          m_Client            = null;
-        private static int                                              m_ReferenceCount    = 0;
-        private static object                                           m_Object            = new object();
-        private static ConcurrentDictionary<string, Models.Scene>       m_Scenes            = new ConcurrentDictionary<string, Models.Scene>();
-        private static ConcurrentDictionary<string, Models.Transition>  m_Transitions       = new ConcurrentDictionary<string, Models.Transition>();
+        private static          WebSocketClient m_Client;
+        private static          int             m_ReferenceCount;
+        private static readonly object          m_Object = new object();
 
         private enum EOpcode
         {
-            SMSG_HELLO                  = 0,
-            CMSG_IDENTIFY               = 1,
-            SMSG_IDENTIFIED             = 2,
+            SMSG_HELLO      = 0,
+            CMSG_IDENTIFY   = 1,
+            SMSG_IDENTIFIED = 2,
 
             SMSG_EVENT                  = 5,
             CMSG_REQUEST                = 6,
@@ -53,6 +54,7 @@ namespace CP_SDK.OBS
         /// On scene list refreshed
         /// </summary>
         public static event Action OnSceneListRefreshed;
+
         /// <summary>
         /// On transition list refreshed
         /// </summary>
@@ -61,43 +63,51 @@ namespace CP_SDK.OBS
         /// <summary>
         /// On active program scene changed(Old, New)
         /// </summary>
-        public static event Action<Models.Scene, Models.Scene> OnActiveProgramSceneChanged;
+        public static event Action<Scene, Scene> OnActiveProgramSceneChanged;
+
         /// <summary>
         /// On active preview scene changed(Old, New)
         /// </summary>
-        public static event Action<Models.Scene, Models.Scene> OnActivePreviewSceneChanged;
+        public static event Action<Scene, Scene> OnActivePreviewSceneChanged;
+
         /// <summary>
         /// On active transition changed(Old, New)
         /// </summary>
-        public static event Action<Models.Transition, Models.Transition> OnActiveTransitionChanged;
+        public static event Action<Transition, Transition> OnActiveTransitionChanged;
+
         /// <summary>
         /// On source visibility changed (Scene, Source, IsVisible)
         /// </summary>
-        public static event Action<Models.Scene, Models.SceneItem, bool> OnSourceVisibilityChanged;
+        public static event Action<Scene, SceneItem, bool> OnSourceVisibilityChanged;
+
         /// <summary>
         /// On studio mode change(Active, Scene)
         /// </summary>
-        public static event Action<bool, Models.Scene> OnStudioModeChanged;
+        public static event Action<bool, Scene> OnStudioModeChanged;
+
         /// <summary>
         /// On streaming status changed (IsStreaming)
         /// </summary>
         public static event Action<bool> OnStreamingStatusChanged;
+
         /// <summary>
         /// On recording status changed (IsRecording)
         /// </summary>
         public static event Action<bool> OnRecordingStatusChanged;
 
-        public static EStatus           Status                  { get; private set; } = EStatus.Disconnected;
-        public static bool              IsInStudioMode          { get; private set; } = false;
-        public static bool              IsStreaming             { get; private set; } = false;
-        public static bool              IsRecording             { get; private set; } = false;
-        public static string            LastRecordedFileName    { get; private set; } = string.Empty;
-        public static Models.Scene      ActiveProgramScene      { get; private set; } = null;
-        public static Models.Scene      ActivePreviewScene      { get; private set; } = null;
-        public static Models.Transition ActiveTransition        { get; private set; } = null;
+        public static EStatus    Status               { get; private set; } = EStatus.Disconnected;
+        public static bool       IsInStudioMode       { get; private set; }
+        public static bool       IsStreaming          { get; private set; }
+        public static bool       IsRecording          { get; private set; }
+        public static string     LastRecordedFileName { get; private set; } = string.Empty;
+        public static Scene      ActiveProgramScene   { get; private set; }
+        public static Scene      ActivePreviewScene   { get; private set; }
+        public static Transition ActiveTransition     { get; private set; }
 
-        public static ConcurrentDictionary<string, Models.Scene>        Scenes      => m_Scenes;
-        public static ConcurrentDictionary<string, Models.Transition>   Transitions => m_Transitions;
+        public static ConcurrentDictionary<string, Scene> Scenes { get; } = new ConcurrentDictionary<string, Scene>();
+
+        public static ConcurrentDictionary<string, Transition> Transitions { get; } =
+            new ConcurrentDictionary<string, Transition>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -105,10 +115,7 @@ namespace CP_SDK.OBS
         /// <summary>
         /// Init
         /// </summary>
-        internal static void Init()
-        {
-            OBSModSettings.Instance.Warmup();
-        }
+        internal static void Init() => OBSModSettings.Instance.Warmup();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -126,6 +133,7 @@ namespace CP_SDK.OBS
                 m_ReferenceCount++;
             }
         }
+
         /// <summary>
         /// Release
         /// </summary>
@@ -165,7 +173,8 @@ namespace CP_SDK.OBS
 
                     m_Client.Connect("ws://" + OBSModSettings.Instance.Server);
                 }
-                else if (!OBSModSettings.Instance.Enabled && Status != EStatus.Disconnected && Status != EStatus.AuthRejected)
+                else if (!OBSModSettings.Instance.Enabled && Status != EStatus.Disconnected &&
+                         Status                                     != EStatus.AuthRejected)
                     m_Client.Disconnect();
             }
         }
@@ -181,12 +190,12 @@ namespace CP_SDK.OBS
             if (m_Client != null)
                 return;
 
-            m_Client = new Network.WebSocketClient();
-            m_Client.ReconnectDelay      = 15 * 1000;
-            m_Client.OnOpen             += WebSocket_OnOpen;
-            m_Client.OnClose            += WebSocket_OnClose;
-            m_Client.OnError            += WebSocket_OnError;
-            m_Client.OnMessageReceived  += WebSocket_OnMessageReceived;
+            m_Client                   =  new WebSocketClient();
+            m_Client.ReconnectDelay    =  15 * 1000;
+            m_Client.OnOpen            += WebSocket_OnOpen;
+            m_Client.OnClose           += WebSocket_OnClose;
+            m_Client.OnError           += WebSocket_OnError;
+            m_Client.OnMessageReceived += WebSocket_OnMessageReceived;
 
             if (OBSModSettings.Instance.Enabled)
             {
@@ -196,6 +205,7 @@ namespace CP_SDK.OBS
             else
                 Status = EStatus.Disconnected;
         }
+
         /// <summary>
         /// Destroy
         /// </summary>
@@ -211,21 +221,20 @@ namespace CP_SDK.OBS
             }
             catch
             {
-
             }
 
             m_Client = null;
 
-            foreach (var l_KVP in m_Scenes)
-                Models.Scene.Release(l_KVP.Value);
+            foreach (KeyValuePair<string, Scene> l_KVP in Scenes)
+                Scene.Release(l_KVP.Value);
 
-            IsInStudioMode      = false;
-            IsStreaming         = false;
-            IsRecording         = false;
-            ActiveProgramScene         = null;
-            ActivePreviewScene  = null;
+            IsInStudioMode     = false;
+            IsStreaming        = false;
+            IsRecording        = false;
+            ActiveProgramScene = null;
+            ActivePreviewScene = null;
 
-            m_Scenes.Clear();
+            Scenes.Clear();
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -240,16 +249,19 @@ namespace CP_SDK.OBS
 
             Status = EStatus.Authing;
         }
+
         /// <summary>
         /// On web socket close
         /// </summary>
         private static void WebSocket_OnClose(WebSocketCloseStatus? p_CloseStatus, string p_CloseStatusDescription)
         {
-            ChatPlexSDK.Logger.Info($"[CP_SDK.OBS][Service.WebSocket_OnClose] {p_CloseStatus}:{p_CloseStatusDescription}");
+            ChatPlexSDK.Logger.Info(
+                $"[CP_SDK.OBS][Service.WebSocket_OnClose] {p_CloseStatus}:{p_CloseStatusDescription}");
 
             if (Status != EStatus.AuthRejected)
                 Status = EStatus.Disconnected;
         }
+
         /// <summary>
         /// On web socket message
         /// </summary>
@@ -262,33 +274,31 @@ namespace CP_SDK.OBS
 
             try
             {
-                var l_JObject   = JObject.Parse(p_Message);
-                var l_Opcode    = (EOpcode)l_JObject.Value<int>("op");
-                var l_Data      = l_JObject["d"] as JObject;
+                JObject l_JObject = JObject.Parse(p_Message);
+                var     l_Opcode  = (EOpcode)l_JObject.Value<int>("op");
+                var     l_Data    = l_JObject["d"] as JObject;
 
                 switch (l_Opcode)
                 {
-                    case EOpcode.SMSG_HELLO:                    Handle_SMSG_HELLO(l_Data);                  break;
-                    case EOpcode.SMSG_IDENTIFIED:               Handle_SMSG_IDENTIFIED(l_Data);             break;
+                    case EOpcode.SMSG_HELLO:      Handle_SMSG_HELLO(l_Data); break;
+                    case EOpcode.SMSG_IDENTIFIED: Handle_SMSG_IDENTIFIED(l_Data); break;
 
-                    case EOpcode.SMSG_EVENT:                    Handle_SMSG_EVENT(l_Data);                  break;
-                    case EOpcode.SMSG_REQUEST_RESPONSE:         Handle_SMSG_REQUEST_RESPONSE(l_Data);       break;
-                    case EOpcode.SMSG_REQUEST_BATCH_RESPONSE:   Handle_SMSG_REQUEST_BATCH_RESPONSE(l_Data); break;
+                    case EOpcode.SMSG_EVENT:                  Handle_SMSG_EVENT(l_Data); break;
+                    case EOpcode.SMSG_REQUEST_RESPONSE:       Handle_SMSG_REQUEST_RESPONSE(l_Data); break;
+                    case EOpcode.SMSG_REQUEST_BATCH_RESPONSE: Handle_SMSG_REQUEST_BATCH_RESPONSE(l_Data); break;
                 }
             }
-            catch (System.Exception l_Exception)
+            catch (Exception l_Exception)
             {
                 ChatPlexSDK.Logger.Error("[CP_SDK.OBS][Service.WebSocket_OnMessageReceived] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// On web socket error
         /// </summary>
-        private static void WebSocket_OnError()
-        {
-            ChatPlexSDK.Logger.Info($"[CP_SDK.OBS][Service.WebSocket_OnError]");
-        }
+        private static void WebSocket_OnError() => ChatPlexSDK.Logger.Info("[CP_SDK.OBS][Service.WebSocket_OnError]");
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -300,12 +310,13 @@ namespace CP_SDK.OBS
         /// <param name="p_Data">Data</param>
         private static void SendPayload(EOpcode p_Opcode, JObject p_Data)
         {
-            m_Client.SendMessage(new JObject()
+            m_Client.SendMessage(new JObject
             {
-                ["d"] = p_Data,
+                ["d"]  = p_Data,
                 ["op"] = (int)p_Opcode
-            }.ToString(Newtonsoft.Json.Formatting.None));
+            }.ToString(Formatting.None));
         }
+
         /// <summary>
         /// Send a request
         /// </summary>
@@ -317,7 +328,7 @@ namespace CP_SDK.OBS
             if (!m_Client.IsConnected)
                 return;
 
-            var l_Payload = new JObject()
+            var l_Payload = new JObject
             {
                 ["requestType"] = p_Type,
                 ["requestId"]   = !string.IsNullOrEmpty(p_ID) ? p_ID : Guid.NewGuid().ToString()
@@ -328,24 +339,29 @@ namespace CP_SDK.OBS
 
             SendPayload(EOpcode.CMSG_REQUEST, l_Payload);
         }
+
         /// <summary>
         /// Send requests in batch
         /// </summary>
         /// <param name="p_RequestID">ID of the request</param>
         /// <param name="p_Requests">List of request type + id + data</param>
-        internal static void SendRequestBatch(string p_RequestID, List<(string Type, string ID, JObject Data)> p_Requests)
+        internal static void SendRequestBatch(
+            string                                       p_RequestID,
+            List<(string Type, string ID, JObject Data)> p_Requests)
         {
             if (!m_Client.IsConnected)
                 return;
 
-            m_Client.SendMessage(new JObject()
+            m_Client.SendMessage(new JObject
             {
-                ["d"] = new JObject()
+                ["d"] = new JObject
                 {
-                    ["requestId"]       = !string.IsNullOrEmpty(p_RequestID) ? p_RequestID : Guid.NewGuid().ToString(),
-                    ["haltOnFailure"]   = false,
-                    ["requests"]        = new JArray(p_Requests.Select((x) => {
-                        var l_Obj = new JObject() {
+                    ["requestId"]     = !string.IsNullOrEmpty(p_RequestID) ? p_RequestID : Guid.NewGuid().ToString(),
+                    ["haltOnFailure"] = false,
+                    ["requests"] = new JArray(p_Requests.Select(x =>
+                    {
+                        var l_Obj = new JObject
+                        {
                             ["requestType"] = x.Type,
                             ["requestId"]   = !string.IsNullOrEmpty(x.ID) ? x.ID : Guid.NewGuid().ToString()
                         };
@@ -357,7 +373,7 @@ namespace CP_SDK.OBS
                     }))
                 },
                 ["op"] = (int)EOpcode.CMSG_REQUEST_BATCH
-            }.ToString(Newtonsoft.Json.Formatting.None));
+            }.ToString(Formatting.None));
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -376,23 +392,24 @@ namespace CP_SDK.OBS
         /// Change current program scene
         /// </summary>
         /// <param name="p_Scene">Scene to switch to</param>
-        public static void SetCurrentProgramScene(Models.Scene p_Scene)
+        public static void SetCurrentProgramScene(Scene p_Scene)
         {
             if (p_Scene == null)
                 return;
 
-            SendRequest("SetCurrentProgramScene", null, new JObject() { ["sceneUuid"] = p_Scene.sceneUuid });
+            SendRequest("SetCurrentProgramScene", null, new JObject { ["sceneUuid"] = p_Scene.sceneUuid });
         }
+
         /// <summary>
         /// Change current preview scene
         /// </summary>
         /// <param name="p_Scene">Scene to switch to</param>
-        public static void SetCurrentPreviewScene(Models.Scene p_Scene)
+        public static void SetCurrentPreviewScene(Scene p_Scene)
         {
             if (p_Scene == null)
                 return;
 
-            SendRequest("SetCurrentPreviewScene", null, new JObject() { ["sceneUuid"] = p_Scene.sceneUuid });
+            SendRequest("SetCurrentPreviewScene", null, new JObject { ["sceneUuid"] = p_Scene.sceneUuid });
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -401,11 +418,14 @@ namespace CP_SDK.OBS
         /// <summary>
         /// Enable studio mode
         /// </summary>
-        public static void EnableStudioMode() => SendRequest("SetStudioModeEnabled", null, new JObject() { ["studioModeEnabled"] = true });
+        public static void EnableStudioMode()
+            => SendRequest("SetStudioModeEnabled", null, new JObject { ["studioModeEnabled"] = true });
+
         /// <summary>
         /// Disable studio mode
         /// </summary>
-        public static void DisableStudioMode() => SendRequest("SetStudioModeEnabled", null, new JObject() { ["studioModeEnabled"] = false });
+        public static void DisableStudioMode()
+            => SendRequest("SetStudioModeEnabled", null, new JObject { ["studioModeEnabled"] = false });
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -415,15 +435,17 @@ namespace CP_SDK.OBS
         /// </summary>
         /// <param name="p_DurationMS">Transition duration</param>
         /// <param name="p_Transition">Transition</param>
-        public static void CustomStudioModeTransition(int p_DurationMS = -1, Models.Transition p_Transition = null)
+        public static void CustomStudioModeTransition(int p_DurationMS = -1, Transition p_Transition = null)
         {
             var l_SubRequest = new List<(string Type, string ID, JObject Data)>();
 
             if (p_Transition != null)
-                l_SubRequest.Add(("SetCurrentSceneTransition", null, new JObject() { ["transitionName"] = p_Transition.transitionName }));
+                l_SubRequest.Add(("SetCurrentSceneTransition", null,
+                                  new JObject { ["transitionName"] = p_Transition.transitionName }));
 
             if (p_DurationMS != -1)
-                l_SubRequest.Add(("SetCurrentSceneTransitionDuration", null, new JObject() { ["transitionDuration"] = p_DurationMS }));
+                l_SubRequest.Add(("SetCurrentSceneTransitionDuration", null,
+                                  new JObject { ["transitionDuration"] = p_DurationMS }));
 
             l_SubRequest.Add(("TriggerStudioModeTransition", null, null));
             SendRequestBatch(null, l_SubRequest);
@@ -436,6 +458,7 @@ namespace CP_SDK.OBS
         /// Start stream
         /// </summary>
         public static void StartStream() => SendRequest("StartStream");
+
         /// <summary>
         /// Stop streaming
         /// </summary>
@@ -447,22 +470,26 @@ namespace CP_SDK.OBS
         /// <summary>
         /// Start recording
         /// </summary>
-        public static void StartRecording() => SendRequest("ToggleRecord", null, new JObject() { ["outputActive"] = true });
+        public static void StartRecording()
+            => SendRequest("ToggleRecord", null, new JObject { ["outputActive"] = true });
+
         /// <summary>
         /// Stop recording
         /// </summary>
-        public static void StopRecording() => SendRequest("ToggleRecord", null, new JObject() { ["outputActive"] = false });
+        public static void StopRecording()
+            => SendRequest("ToggleRecord", null, new JObject { ["outputActive"] = false });
+
         /// <summary>
         /// Set record filename format
         /// </summary>
         /// <param name="p_Format">New format</param>
         public static void SetProfileParameter_Output_FilenameFormatting(string p_Format)
         {
-            SendRequest("SetProfileParameter", null, new JObject()
+            SendRequest("SetProfileParameter", null, new JObject
             {
-                ["parameterCategory"]   = "Output",
-                ["parameterName"]       = "FilenameFormatting",
-                ["parameterValue"]      = p_Format
+                ["parameterCategory"] = "Output",
+                ["parameterName"]     = "FilenameFormatting",
+                ["parameterValue"]    = p_Format
             });
         }
 
@@ -476,17 +503,25 @@ namespace CP_SDK.OBS
         /// <param name="p_OwnerSceneItem">Owner scene item</param>
         /// <param name="p_SourceItem">Source instance</param>
         /// <param name="p_Enabled">New visibility</param>
-        public static void SetSceneItemEnabled(Models.Scene p_OwnerScene, Models.SceneItem p_OwnerSceneItem, Models.SceneItem p_SourceItem, bool p_Enabled)
+        public static void SetSceneItemEnabled(
+            Scene     p_OwnerScene,
+            SceneItem p_OwnerSceneItem,
+            SceneItem p_SourceItem,
+            bool      p_Enabled)
         {
             if (p_OwnerScene == null || p_SourceItem == null)
                 return;
 
-            SendRequest("SetSceneItemEnabled", null, new JObject() {
-                ["sceneUuid"]           = p_OwnerSceneItem?.sourceUuid ?? p_OwnerScene.sceneUuid,
-                ["sceneItemId"]         = p_SourceItem.sceneItemId,
-                ["sceneItemEnabled"]    = p_Enabled
-            });
+            SendRequest("SetSceneItemEnabled", null,
+                        new JObject
+                        {
+                            ["sceneUuid"] =
+                                p_OwnerSceneItem?.sourceUuid ?? p_OwnerScene.sceneUuid,
+                            ["sceneItemId"]      = p_SourceItem.sceneItemId,
+                            ["sceneItemEnabled"] = p_Enabled
+                        });
         }
+
         /// <summary>
         /// Set input muted
         /// </summary>
@@ -494,33 +529,36 @@ namespace CP_SDK.OBS
         /// <param name="p_OwnerSceneItem">Owner scene item</param>
         /// <param name="p_SourceItem">Source instance</param>
         /// <param name="p_Muted">New state</param>
-        public static void SetInputMute(Models.Scene p_OwnerScene, Models.SceneItem p_OwnerSceneItem, Models.SceneItem p_SourceItem, bool p_Muted)
+        public static void SetInputMute(
+            Scene     p_OwnerScene,
+            SceneItem p_OwnerSceneItem,
+            SceneItem p_SourceItem,
+            bool      p_Muted)
         {
             if (p_OwnerScene == null || p_SourceItem == null)
                 return;
 
-            SendRequest("SetInputMute", null, new JObject()
+            SendRequest("SetInputMute", null, new JObject
             {
-                ["inputUuid"]   = p_SourceItem.sourceUuid,
-                ["inputMuted"]  = p_Muted
+                ["inputUuid"]  = p_SourceItem.sourceUuid,
+                ["inputMuted"] = p_Muted
             });
         }
+
         /// <summary>
         /// Toggle input mute state
         /// </summary>
         /// <param name="p_OwnerScene">Scene that contain the source item</param>
         /// <param name="p_OwnerSceneItem">Owner scene item</param>
         /// <param name="p_SourceItem">Source instance</param>
-        public static void ToggleInputMute(Models.Scene p_OwnerScene, Models.SceneItem p_OwnerSceneItem, Models.SceneItem p_SourceItem)
+        public static void ToggleInputMute(Scene p_OwnerScene, SceneItem p_OwnerSceneItem, SceneItem p_SourceItem)
         {
             if (p_OwnerScene == null || p_SourceItem == null)
                 return;
 
-            SendRequest("ToggleInputMute", null, new JObject()
-            {
-                ["inputUuid"] = p_SourceItem.sourceUuid,
-            });
+            SendRequest("ToggleInputMute", null, new JObject { ["inputUuid"] = p_SourceItem.sourceUuid });
         }
+
         /// <summary>
         /// Set scene item filter enabled
         /// </summary>
@@ -528,16 +566,20 @@ namespace CP_SDK.OBS
         /// <param name="sceneItem">Scene item that contain the scene item filter</param>
         /// <param name="sceneItemFilter">Scene item filter to modify</param>
         /// <param name="enabled">New enabled state</param>
-        public static void SetSceneItemFilterEnabled(Models.Scene scene, Models.SceneItem sceneItem, Models.SceneItemFilter sceneItemFilter, bool enabled)
+        public static void SetSceneItemFilterEnabled(
+            Scene           scene,
+            SceneItem       sceneItem,
+            SceneItemFilter sceneItemFilter,
+            bool            enabled)
         {
             if (scene == null || sceneItem == null || sceneItemFilter == null)
                 return;
 
-            SendRequest("SetSourceFilterEnabled", null, new JObject()
+            SendRequest("SetSourceFilterEnabled", null, new JObject
             {
-                ["sourceUuid"]      = sceneItem.sourceUuid,
-                ["filterName"]      = sceneItemFilter.filterName,
-                ["filterEnabled"]   = enabled
+                ["sourceUuid"]    = sceneItem.sourceUuid,
+                ["filterName"]    = sceneItemFilter.filterName,
+                ["filterEnabled"] = enabled
             });
         }
 
@@ -550,13 +592,13 @@ namespace CP_SDK.OBS
         /// <param name="p_SceneName">Scene name</param>
         /// <param name="p_Scene">Out scene</param>
         /// <returns></returns>
-        public static bool TryGetSceneByName(string p_SceneName, out Models.Scene p_Scene)
+        public static bool TryGetSceneByName(string p_SceneName, out Scene p_Scene)
         {
             p_Scene = null;
             if (p_SceneName == "<i>None</i>")
                 return false;
 
-            foreach (var l_KVP in m_Scenes)
+            foreach (KeyValuePair<string, Scene> l_KVP in Scenes)
             {
                 if (l_KVP.Value.sceneName != p_SceneName)
                     continue;
@@ -567,19 +609,20 @@ namespace CP_SDK.OBS
 
             return false;
         }
+
         /// <summary>
         /// Try get transition by name
         /// </summary>
         /// <param name="p_TransitionName">Transition name</param>
         /// <param name="p_Transition">Out scene</param>
         /// <returns></returns>
-        public static bool TryGetTransitionByName(string p_TransitionName, out Models.Transition p_Transition)
+        public static bool TryGetTransitionByName(string p_TransitionName, out Transition p_Transition)
         {
             p_Transition = null;
             if (p_TransitionName == "<i>None</i>")
                 return false;
 
-            foreach (var l_KVP in m_Transitions)
+            foreach (KeyValuePair<string, Transition> l_KVP in Transitions)
             {
                 if (l_KVP.Value.transitionName != p_TransitionName)
                     continue;
@@ -602,28 +645,32 @@ namespace CP_SDK.OBS
         /// <param name="p_CreateIfMissing">Create if missing</param>
         private static void DeserializeScene(string p_SceneUUID, JObject p_Scene, bool p_CreateIfMissing = true)
         {
-            if (m_Scenes.TryGetValue(p_SceneUUID, out var l_Existing))
+            if (Scenes.TryGetValue(p_SceneUUID, out Scene l_Existing))
                 l_Existing.Deserialize(p_Scene, true);
             else if (p_CreateIfMissing)
             {
-                var l_NewScene = Models.Scene.FromJObject(p_Scene);
-                m_Scenes.TryAdd(p_SceneUUID, l_NewScene);
+                Scene l_NewScene = Scene.FromJObject(p_Scene);
+                Scenes.TryAdd(p_SceneUUID, l_NewScene);
             }
         }
+
         /// <summary>
         /// Deserialize transition
         /// </summary>
         /// <param name="p_TransitionUUID">Scene UUID</param>
         /// <param name="p_Transition">Scene content</param>
         /// <param name="p_CreateIfMissing">Create if missing</param>
-        private static void DeserializeTransition(string p_TransitionUUID, JObject p_Transition, bool p_CreateIfMissing = true)
+        private static void DeserializeTransition(
+            string  p_TransitionUUID,
+            JObject p_Transition,
+            bool    p_CreateIfMissing = true)
         {
-            if (m_Transitions.TryGetValue(p_TransitionUUID, out var l_Existing))
+            if (Transitions.TryGetValue(p_TransitionUUID, out Transition l_Existing))
                 l_Existing.Deserialize(p_Transition);
             else if (p_CreateIfMissing)
             {
-                var l_NewTransition = Models.Transition.FromJObject(p_Transition);
-                m_Transitions.TryAdd(p_TransitionUUID, l_NewTransition);
+                Transition l_NewTransition = Transition.FromJObject(p_Transition);
+                Transitions.TryAdd(p_TransitionUUID, l_NewTransition);
             }
         }
     }

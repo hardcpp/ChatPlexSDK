@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using CP_SDK.Unity;
 
 namespace CP_SDK.VoiceAttack
 {
@@ -13,38 +16,46 @@ namespace CP_SDK.VoiceAttack
         /// Is the client running?
         /// </summary>
         private static bool m_Running = true;
+
         /// <summary>
         /// Client instance
         /// </summary>
-        private static System.Net.Sockets.TcpClient m_Client = null;
+        private static TcpClient m_Client;
+
         /// <summary>
         /// Client thread
         /// </summary>
-        private static System.Threading.Thread m_Thread = null;
+        private static Thread m_Thread;
+
         /// <summary>
         /// Last ping time
         /// </summary>
         private static DateTime m_LastPing = DateTime.Now;
+
         /// <summary>
         /// Reference count
         /// </summary>
-        private static int m_ReferenceCount = 0;
+        private static int m_ReferenceCount;
+
         /// <summary>
         /// Lock object
         /// </summary>
-        private static object m_Object = new object();
+        private static readonly object m_Object = new object();
+
         /// <summary>
         /// Receive header buffer
         /// </summary>
-        private static byte[] m_ReceiveHeaderBuffer = new byte[sizeof(UInt32)];
+        private static readonly byte[] m_ReceiveHeaderBuffer = new byte[sizeof(uint)];
+
         /// <summary>
         /// Receive data buffer
         /// </summary>
-        private static byte[] m_ReceiveDataBuffer = new byte[4096];
+        private static readonly byte[] m_ReceiveDataBuffer = new byte[4096];
+
         /// <summary>
         /// Send buffer
         /// </summary>
-        private static byte[] m_SendBuffer = new byte[sizeof(UInt32) + 4096];
+        private static readonly byte[] m_SendBuffer = new byte[sizeof(uint) + 4096];
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -70,6 +81,7 @@ namespace CP_SDK.VoiceAttack
                 m_ReferenceCount++;
             }
         }
+
         /// <summary>
         /// Release
         /// </summary>
@@ -101,15 +113,16 @@ namespace CP_SDK.VoiceAttack
             if (m_Client != null)
                 return;
 
-            m_Client = new System.Net.Sockets.TcpClient();
+            m_Client                = new TcpClient();
             m_Client.ReceiveTimeout = 2 * 1000;
             m_Client.SendTimeout    = 2 * 1000;
 
             m_Running = true;
 
-            m_Thread = new System.Threading.Thread(ThreadFunction);
+            m_Thread = new Thread(ThreadFunction);
             m_Thread.Start();
         }
+
         /// <summary>
         /// Destroy
         /// </summary>
@@ -131,8 +144,8 @@ namespace CP_SDK.VoiceAttack
             }
             catch
             {
-
             }
+
             m_Client = null;
         }
 
@@ -151,9 +164,11 @@ namespace CP_SDK.VoiceAttack
                 {
                     if (m_Client.Connected && (DateTime.Now - m_LastPing).TotalSeconds >= 30)
                     {
-                        ChatPlexSDK.Logger.Info("[CP_SDK.VoiceAttack][Service.ThreadFunction] Lost connection(timeout) to " + m_Client.Client.RemoteEndPoint.ToString());
+                        ChatPlexSDK.Logger.Info(
+                            "[CP_SDK.VoiceAttack][Service.ThreadFunction] Lost connection(timeout) to " +
+                            m_Client.Client.RemoteEndPoint);
                         m_Client.Close();
-                        m_Client = new System.Net.Sockets.TcpClient();
+                        m_Client                = new TcpClient();
                         m_Client.ReceiveTimeout = 2 * 1000;
                         m_Client.SendTimeout    = 2 * 1000;
                     }
@@ -161,7 +176,8 @@ namespace CP_SDK.VoiceAttack
                     if (!m_Client.Connected)
                     {
                         m_Client.Connect("127.0.0.1", 48841);
-                        ChatPlexSDK.Logger.Info("[CP_SDK.VoiceAttack][Service.ThreadFunction] Connected to " + m_Client.Client.RemoteEndPoint.ToString());
+                        ChatPlexSDK.Logger.Info("[CP_SDK.VoiceAttack][Service.ThreadFunction] Connected to " +
+                                                m_Client.Client.RemoteEndPoint);
                         m_LastPing = DateTime.Now;
                     }
                     else
@@ -173,9 +189,9 @@ namespace CP_SDK.VoiceAttack
                         }
                         else
                         {
-                            for (var l_I = 0; l_I < l_ReceivedMessages.Count; ++l_I)
+                            for (int l_I = 0; l_I < l_ReceivedMessages.Count; ++l_I)
                             {
-                                var l_Message = l_ReceivedMessages[l_I];
+                                string l_Message = l_ReceivedMessages[l_I];
                                 if (l_Message == "ping")
                                 {
                                     m_LastPing = DateTime.Now;
@@ -183,29 +199,30 @@ namespace CP_SDK.VoiceAttack
                                 }
                                 else if (l_Message.StartsWith("command_completed;"))
                                 {
-                                    var l_RightPart     = l_Message.Substring("command_completed;".Length);
-                                    var l_GUID          = l_RightPart.Substring(0, l_RightPart.IndexOf(';'));
-                                    var l_CommandName   = l_RightPart.Substring(l_RightPart.IndexOf(';') + 1);
+                                    string l_RightPart   = l_Message.Substring("command_completed;".Length);
+                                    string l_GUID        = l_RightPart.Substring(0, l_RightPart.IndexOf(';'));
+                                    string l_CommandName = l_RightPart.Substring(l_RightPart.IndexOf(';') + 1);
 
-                                    Unity.MTThreadInvoker.EnqueueOnThread(() => OnCommandExecuted?.Invoke(l_GUID, l_CommandName));
+                                    MTThreadInvoker.EnqueueOnThread(() => OnCommandExecuted?.Invoke(
+                                                                        l_GUID, l_CommandName));
                                 }
                             }
                         }
                     }
 
-                    System.Threading.Thread.Sleep(100);
+                    Thread.Sleep(100);
                 }
                 catch
                 {
                     if (m_Client != null && !m_Client.Connected)
                     {
                         m_Client.Dispose();
-                        m_Client = new System.Net.Sockets.TcpClient();
+                        m_Client                = new TcpClient();
                         m_Client.ReceiveTimeout = 2 * 1000;
                         m_Client.SendTimeout    = 2 * 1000;
                     }
 
-                    System.Threading.Thread.Sleep(30 * 1000);
+                    Thread.Sleep(30 * 1000);
                 }
             }
         }
@@ -223,18 +240,20 @@ namespace CP_SDK.VoiceAttack
             {
                 try
                 {
-                    var l_SizeBytes = BitConverter.GetBytes((uint)p_Message.Length);
+                    byte[] l_SizeBytes = BitConverter.GetBytes((uint)p_Message.Length);
                     Array.Copy(l_SizeBytes, m_SendBuffer, l_SizeBytes.Length);
-                    var l_TotalSize = l_SizeBytes.Length + System.Text.Encoding.UTF8.GetBytes(p_Message, 0, p_Message.Length, m_SendBuffer, l_SizeBytes.Length);
+                    int l_TotalSize = l_SizeBytes.Length +
+                                      Encoding.UTF8.GetBytes(p_Message, 0, p_Message.Length, m_SendBuffer,
+                                                             l_SizeBytes.Length);
 
                     m_Client.GetStream().Write(m_SendBuffer, 0, l_TotalSize);
                 }
                 catch
                 {
-
                 }
             }
         }
+
         /// <summary>
         /// Read messages
         /// </summary>
@@ -248,16 +267,16 @@ namespace CP_SDK.VoiceAttack
 
                 try
                 {
-                    while (m_Client.Available >= sizeof(UInt32))
+                    while (m_Client.Available >= sizeof(uint))
                     {
                         m_Client.GetStream().Read(m_ReceiveHeaderBuffer, 0, m_ReceiveHeaderBuffer.Length);
 
-                        var l_SizeToRead = BitConverter.ToUInt32(m_ReceiveHeaderBuffer, 0);
+                        uint l_SizeToRead = BitConverter.ToUInt32(m_ReceiveHeaderBuffer, 0);
                         if (l_SizeToRead > m_ReceiveDataBuffer.Length)
                             return false;
 
                         m_Client.GetStream().Read(m_ReceiveDataBuffer, 0, (int)l_SizeToRead);
-                        p_Results.Add(System.Text.Encoding.UTF8.GetString(m_ReceiveDataBuffer));
+                        p_Results.Add(Encoding.UTF8.GetString(m_ReceiveDataBuffer));
                     }
                 }
                 catch

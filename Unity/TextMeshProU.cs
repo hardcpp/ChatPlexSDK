@@ -11,12 +11,10 @@ namespace CP_SDK.Unity
         /// <summary>
         /// Sanitize user input of TextMeshPro tags.
         /// </summary>
-        /// <param name="p_String">A <see cref="string"/> containing user input.</param>
-        /// <returns>Sanitized <see cref="string"/>.</returns>
+        /// <param name="p_String">A <see cref="string" /> containing user input.</param>
+        /// <returns>Sanitized <see cref="string" />.</returns>
         public static string EscapeString(string p_String)
-        {
-            return new StringBuilder(p_String).Replace("<", "<\u200B").Replace(">", "\u200B>").ToString();
-        }
+            => new StringBuilder(p_String).Replace("<", "<\u200B").Replace(">", "\u200B>").ToString();
     }
 }
 #endif

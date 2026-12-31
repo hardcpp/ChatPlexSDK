@@ -1,4 +1,6 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using UnityEngine;
 
 namespace CP_SDK.XUI
@@ -7,17 +9,16 @@ namespace CP_SDK.XUI
     /// CTextSegmentedControl XUI Element
     /// </summary>
     public class XUITextSegmentedControl
-        : IXUIElement, IXUIElementReady<XUITextSegmentedControl, UI.Components.CTextSegmentedControl>, IXUIBindable<XUITextSegmentedControl>
+        : IXUIElement, IXUIElementReady<XUITextSegmentedControl, CTextSegmentedControl>,
+          IXUIBindable<XUITextSegmentedControl>
     {
-        private UI.Components.CTextSegmentedControl m_Element = null;
-
-        private event Action<UI.Components.CTextSegmentedControl> m_OnReady;
+        private event Action<CTextSegmentedControl> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform                       RTransform  => Element?.RTransform;
-        public          UI.Components.CTextSegmentedControl Element     => m_Element;
+        public override RectTransform         RTransform => Element?.RTransform;
+        public          CTextSegmentedControl Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -37,6 +38,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Texts">Texts</param>
         public static XUITextSegmentedControl Make(params string[] p_Texts)
             => new XUITextSegmentedControl("XUITextSegmentedControl", p_Texts);
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -54,12 +56,16 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element = UI.UISystem.TextSegmentedControlFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.TextSegmentedControlFactory.Create(m_InitialName, p_Parent);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUITextSegmentedControl.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUITextSegmentedControl.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -72,12 +78,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUITextSegmentedControl OnReady(Action<UI.Components.CTextSegmentedControl> p_Functor)
+        public XUITextSegmentedControl OnReady(Action<CTextSegmentedControl> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -98,7 +105,8 @@ namespace CP_SDK.XUI
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public XUITextSegmentedControl OnActiveChanged(Action<int> p_Functor, bool p_Add = true) => OnReady(x => x.OnActiveChanged(p_Functor, p_Add));
+        public XUITextSegmentedControl OnActiveChanged(Action<int> p_Functor, bool p_Add = true)
+            => OnReady(x => x.OnActiveChanged(p_Functor, p_Add));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -119,7 +127,9 @@ namespace CP_SDK.XUI
         /// <param name="p_Index">New active index</param>
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
-        public XUITextSegmentedControl SetActiveText(int p_Index, bool p_Notify = true) => OnReady(x => x.SetActiveText(p_Index, p_Notify));
+        public XUITextSegmentedControl SetActiveText(int p_Index, bool p_Notify = true)
+            => OnReady(x => x.SetActiveText(p_Index, p_Notify));
+
         /// <summary>
         /// Set texts
         /// </summary>

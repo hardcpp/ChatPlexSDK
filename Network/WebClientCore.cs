@@ -16,13 +16,13 @@ namespace CP_SDK.Network
         /// <summary>
         /// Global client instance
         /// </summary>
-        public static readonly WebClientCore GlobalClient = new WebClientCore("", TimeSpan.FromSeconds(10), true);
+        public static readonly WebClientCore GlobalClient = new WebClientCore("", TimeSpan.FromSeconds(10));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private HttpClient      m_Client            = null;
-        private CookieContainer m_CookieContainer   = new CookieContainer();
+        private readonly HttpClient      m_Client;
+        private readonly CookieContainer m_CookieContainer = new CookieContainer();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -31,6 +31,7 @@ namespace CP_SDK.Network
         /// Maximum retry attempt
         /// </summary>
         public int MaxRetry = 2;
+
         /// <summary>
         /// Delay between each retry
         /// </summary>
@@ -46,20 +47,24 @@ namespace CP_SDK.Network
         /// <param name="p_TimeOut">Maximum timeout</param>
         /// <param name="p_KeepAlive">Should keep alive the connection</param>
         /// <param name="p_ForceCacheDiscard">Should force cache discard</param>
-        public WebClientCore(string p_BaseAddress, TimeSpan p_TimeOut, bool p_KeepAlive = true, bool p_ForceCacheDiscard = false)
+        public WebClientCore(
+            string   p_BaseAddress,
+            TimeSpan p_TimeOut,
+            bool     p_KeepAlive         = true,
+            bool     p_ForceCacheDiscard = false)
         {
-            HttpClientHandler l_Handler = new HttpClientHandler()
+            var l_Handler = new HttpClientHandler
             {
-                AutomaticDecompression  = DecompressionMethods.GZip | DecompressionMethods.Deflate,
-                CookieContainer         = m_CookieContainer
+                AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
+                CookieContainer        = m_CookieContainer
             };
 
             m_Client = new HttpClient(l_Handler)
             {
-                Timeout                 = p_TimeOut,
+                Timeout = p_TimeOut,
 #if NET6_0_OR_GREATER
-                DefaultRequestVersion   = HttpVersion.Version20,
-                DefaultVersionPolicy    = HttpVersionPolicy.RequestVersionOrLower
+                DefaultRequestVersion = HttpVersion.Version20,
+                DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower
 #endif
             };
 
@@ -81,7 +86,7 @@ namespace CP_SDK.Network
             }
 
             m_Client.DefaultRequestHeaders.ConnectionClose = !p_KeepAlive;
-            m_Client.DefaultRequestHeaders.Add("User-Agent", $"ChatPlexAPISDK_ApiClient/2.0.0");
+            m_Client.DefaultRequestHeaders.Add("User-Agent", "ChatPlexAPISDK_ApiClient/2.0.0");
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -102,6 +107,7 @@ namespace CP_SDK.Network
 
             return "";
         }
+
         /// <summary>
         /// Set header
         /// </summary>
@@ -117,6 +123,7 @@ namespace CP_SDK.Network
                 m_Client.DefaultRequestHeaders.Add(p_Name, p_Value);
             }
         }
+
         /// <summary>
         /// Remove header
         /// </summary>
@@ -141,16 +148,21 @@ namespace CP_SDK.Network
         /// <param name="p_Progress">Progress reporter</param>
         public WebResponse Get(string p_URL, bool p_DontRetry = false, IProgress<float> p_Progress = null)
         {
-            var l_QueryDone = false;
-            var l_Reply = null as WebResponse;
+            bool l_QueryDone = false;
+            var  l_Reply     = null as WebResponse;
 
-            DoRequest("Get", "GET", p_URL, null, CancellationToken.None, (p_Result) => { l_Reply = p_Result; l_QueryDone = true; }, p_DontRetry, p_Progress).ConfigureAwait(false);
+            DoRequest("Get", "GET", p_URL, null, CancellationToken.None, p_Result =>
+            {
+                l_Reply     = p_Result;
+                l_QueryDone = true;
+            }, p_DontRetry, p_Progress).ConfigureAwait(false);
 
             while (!l_QueryDone)
                 Thread.Sleep(5);
 
             return l_Reply;
         }
+
         /// <summary>
         /// Do GET query
         /// </summary>
@@ -159,16 +171,21 @@ namespace CP_SDK.Network
         /// <param name="p_Progress">Progress reporter</param>
         public WebResponse Donwload(string p_URL, bool p_DontRetry = false, IProgress<float> p_Progress = null)
         {
-            var l_QueryDone = false;
-            var l_Reply = null as WebResponse;
+            bool l_QueryDone = false;
+            var  l_Reply     = null as WebResponse;
 
-            DoRequest("Donwload", "GET", p_URL, null, CancellationToken.None, (p_Result) => { l_Reply = p_Result; l_QueryDone = true; }, p_DontRetry, p_Progress).ConfigureAwait(false);
+            DoRequest("Donwload", "GET", p_URL, null, CancellationToken.None, p_Result =>
+            {
+                l_Reply     = p_Result;
+                l_QueryDone = true;
+            }, p_DontRetry, p_Progress).ConfigureAwait(false);
 
             while (!l_QueryDone)
                 Thread.Sleep(5);
 
             return l_Reply;
         }
+
         /// <summary>
         /// Do POST query
         /// </summary>
@@ -177,16 +194,21 @@ namespace CP_SDK.Network
         /// <param name="p_DontRetry">Should not retry</param>
         public WebResponse Post(string p_URL, WebContent p_Content, bool p_DontRetry = false)
         {
-            var l_QueryDone = false;
-            var l_Reply = null as WebResponse;
+            bool l_QueryDone = false;
+            var  l_Reply     = null as WebResponse;
 
-            DoRequest("Post", "POST", p_URL, p_Content, CancellationToken.None, (p_Result) => { l_Reply = p_Result; l_QueryDone = true; }, p_DontRetry, null).ConfigureAwait(false);
+            DoRequest("Post", "POST", p_URL, p_Content, CancellationToken.None, p_Result =>
+            {
+                l_Reply     = p_Result;
+                l_QueryDone = true;
+            }, p_DontRetry, null).ConfigureAwait(false);
 
             while (!l_QueryDone)
                 Thread.Sleep(5);
 
             return l_Reply;
         }
+
         /// <summary>
         /// Do PATCH query
         /// </summary>
@@ -195,16 +217,21 @@ namespace CP_SDK.Network
         /// <param name="p_DontRetry">Should not retry</param>
         public WebResponse Patch(string p_URL, WebContent p_Content, bool p_DontRetry = false)
         {
-            var l_QueryDone = false;
-            var l_Reply = null as WebResponse;
+            bool l_QueryDone = false;
+            var  l_Reply     = null as WebResponse;
 
-            DoRequest("Patch", "PATCH", p_URL, p_Content, CancellationToken.None, (p_Result) => { l_Reply = p_Result; l_QueryDone = true; }, p_DontRetry, null).ConfigureAwait(false);
+            DoRequest("Patch", "PATCH", p_URL, p_Content, CancellationToken.None, p_Result =>
+            {
+                l_Reply     = p_Result;
+                l_QueryDone = true;
+            }, p_DontRetry, null).ConfigureAwait(false);
 
             while (!l_QueryDone)
                 Thread.Sleep(5);
 
             return l_Reply;
         }
+
         /// <summary>
         /// Do DELETE query
         /// </summary>
@@ -212,10 +239,14 @@ namespace CP_SDK.Network
         /// <param name="p_DontRetry">Should not retry</param>
         public WebResponse Delete(string p_URL, bool p_DontRetry = false)
         {
-            var l_QueryDone = false;
-            var l_Reply = null as WebResponse;
+            bool l_QueryDone = false;
+            var  l_Reply     = null as WebResponse;
 
-            DoRequest("Delete", "DELETE", p_URL, null, CancellationToken.None, (p_Result) => { l_Reply = p_Result; l_QueryDone = true; }, p_DontRetry, null).ConfigureAwait(false);
+            DoRequest("Delete", "DELETE", p_URL, null, CancellationToken.None, p_Result =>
+            {
+                l_Reply     = p_Result;
+                l_QueryDone = true;
+            }, p_DontRetry, null).ConfigureAwait(false);
 
             while (!l_QueryDone)
                 Thread.Sleep(5);
@@ -234,8 +265,15 @@ namespace CP_SDK.Network
         /// <param name="p_Callback">Callback</param>
         /// <param name="p_DontRetry">Should not retry</param>
         /// <param name="p_Progress">Progress reporter</param>
-        public async void GetAsync(string p_URL, CancellationToken p_Token, Action<WebResponse> p_Callback, bool p_DontRetry = false, IProgress<float> p_Progress = null)
-            => await DoRequest("GetAsync", "GET", p_URL, null, p_Token, p_Callback, p_DontRetry, p_Progress).ConfigureAwait(false);
+        public async void GetAsync(
+            string              p_URL,
+            CancellationToken   p_Token,
+            Action<WebResponse> p_Callback,
+            bool                p_DontRetry = false,
+            IProgress<float>    p_Progress  = null)
+            => await DoRequest("GetAsync", "GET", p_URL, null, p_Token, p_Callback, p_DontRetry, p_Progress)
+                .ConfigureAwait(false);
+
         /// <summary>
         /// Do Async GET query
         /// </summary>
@@ -244,8 +282,15 @@ namespace CP_SDK.Network
         /// <param name="p_Callback">Callback</param>
         /// <param name="p_DontRetry">Should not retry</param>
         /// <param name="p_Progress">Progress reporter</param>
-        public async void DownloadAsync(string p_URL, CancellationToken p_Token, Action<WebResponse> p_Callback, bool p_DontRetry = false, IProgress<float> p_Progress = null)
-            => await DoRequest("DownloadAsync", "GET", p_URL, null, p_Token, p_Callback, p_DontRetry, p_Progress).ConfigureAwait(false);
+        public async void DownloadAsync(
+            string              p_URL,
+            CancellationToken   p_Token,
+            Action<WebResponse> p_Callback,
+            bool                p_DontRetry = false,
+            IProgress<float>    p_Progress  = null)
+            => await DoRequest("DownloadAsync", "GET", p_URL, null, p_Token, p_Callback, p_DontRetry, p_Progress)
+                .ConfigureAwait(false);
+
         /// <summary>
         /// Do Async POST query
         /// </summary>
@@ -254,8 +299,15 @@ namespace CP_SDK.Network
         /// <param name="p_Token">Cancellation token</param>
         /// <param name="p_Callback">Callback</param>
         /// <param name="p_DontRetry">Should not retry</param>
-        public async void PostAsync(string p_URL, WebContent p_Content, CancellationToken p_Token, Action<WebResponse> p_Callback, bool p_DontRetry = false)
-            => await DoRequest("PostAsync", "POST", p_URL, p_Content, p_Token, p_Callback, p_DontRetry, null).ConfigureAwait(false);
+        public async void PostAsync(
+            string              p_URL,
+            WebContent          p_Content,
+            CancellationToken   p_Token,
+            Action<WebResponse> p_Callback,
+            bool                p_DontRetry = false)
+            => await DoRequest("PostAsync", "POST", p_URL, p_Content, p_Token, p_Callback, p_DontRetry, null)
+                .ConfigureAwait(false);
+
         /// <summary>
         /// Do Async PATCH query
         /// </summary>
@@ -264,8 +316,15 @@ namespace CP_SDK.Network
         /// <param name="p_Token">Cancellation token</param>
         /// <param name="p_Callback">Callback</param>
         /// <param name="p_DontRetry">Should not retry</param>
-        public async void PatchAsync(string p_URL, WebContent p_Content, CancellationToken p_Token, Action<WebResponse> p_Callback, bool p_DontRetry = false)
-            => await DoRequest("PatchAsync", "PATCH", p_URL, p_Content, p_Token, p_Callback, p_DontRetry, null).ConfigureAwait(false);
+        public async void PatchAsync(
+            string              p_URL,
+            WebContent          p_Content,
+            CancellationToken   p_Token,
+            Action<WebResponse> p_Callback,
+            bool                p_DontRetry = false)
+            => await DoRequest("PatchAsync", "PATCH", p_URL, p_Content, p_Token, p_Callback, p_DontRetry, null)
+                .ConfigureAwait(false);
+
         /// <summary>
         /// Do Async DELETE query
         /// </summary>
@@ -273,8 +332,13 @@ namespace CP_SDK.Network
         /// <param name="p_Token">Cancellation token</param>
         /// <param name="p_Callback">Callback</param>
         /// <param name="p_DontRetry">Should not retry</param>
-        public async void DeleteAsync(string p_URL, CancellationToken p_Token, Action<WebResponse> p_Callback, bool p_DontRetry = false)
-            => await DoRequest("DeleteAsync", "DELETE", p_URL, null, p_Token, p_Callback, p_DontRetry, null).ConfigureAwait(false);
+        public async void DeleteAsync(
+            string              p_URL,
+            CancellationToken   p_Token,
+            Action<WebResponse> p_Callback,
+            bool                p_DontRetry = false)
+            => await DoRequest("DeleteAsync", "DELETE", p_URL, null, p_Token, p_Callback, p_DontRetry, null)
+                .ConfigureAwait(false);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -286,7 +350,7 @@ namespace CP_SDK.Network
         /// <returns></returns>
         private string SafeURL(string p_URL)
         {
-            var l_Result = p_URL;
+            string l_Result = p_URL;
 
             if (!p_URL.Contains("://"))
                 l_Result = m_Client.BaseAddress + l_Result;
@@ -312,14 +376,15 @@ namespace CP_SDK.Network
         /// <param name="p_DontRetry">Should not retry</param>
         /// <param name="p_Progress">Progress reporter</param>
         /// <returns></returns>
-        private async Task<bool> DoRequest( string              p_DebugName,
-                                            string              p_HttpMethod,
-                                            string              p_URL,
-                                            WebContent          p_Content,
-                                            CancellationToken   p_Token,
-                                            Action<WebResponse> p_Callback,
-                                            bool                p_DontRetry,
-                                            IProgress<float>    p_Progress)
+        private async Task<bool> DoRequest(
+            string              p_DebugName,
+            string              p_HttpMethod,
+            string              p_URL,
+            WebContent          p_Content,
+            CancellationToken   p_Token,
+            Action<WebResponse> p_Callback,
+            bool                p_DontRetry,
+            IProgress<float>    p_Progress)
         {
 #if DEBUG
             ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebClientEx.{p_DebugName}] {p_HttpMethod} " + p_URL);
@@ -358,7 +423,10 @@ namespace CP_SDK.Network
                             l_PatchContent.Headers.Remove("Content-Type");
                             l_PatchContent.Headers.TryAddWithoutValidation("Content-Type", p_Content.Type);
 
-                            l_Response = await m_Client.SendAsync(new HttpRequestMessage(new HttpMethod("PATCH"), p_URL) { Content = l_PatchContent, }, p_Token).ConfigureAwait(false);
+                            l_Response = await m_Client
+                                .SendAsync(
+                                    new HttpRequestMessage(new HttpMethod("PATCH"), p_URL) { Content = l_PatchContent },
+                                    p_Token).ConfigureAwait(false);
                             break;
 
                         case "DELETE":
@@ -373,13 +441,14 @@ namespace CP_SDK.Network
 
                     if (!l_Reply.IsSuccessStatusCode && l_Reply.StatusCode == (HttpStatusCode)429)
                     {
-                        var l_Limits = RateLimitInfo.Get(l_Response);
+                        RateLimitInfo l_Limits = RateLimitInfo.Get(l_Response);
                         if (l_Limits != null)
                         {
                             int l_TotalMilliseconds = (int)(l_Limits.Reset - DateTime.Now).TotalMilliseconds;
                             if (l_TotalMilliseconds > 0)
                             {
-                                ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebClientEx.{p_DebugName}] Request {SafeURL(p_URL)} was rate limited, retrying in {l_TotalMilliseconds}ms...");
+                                ChatPlexSDK.Logger.Error(
+                                    $"[CP_SDK.Network][WebClientEx.{p_DebugName}] Request {SafeURL(p_URL)} was rate limited, retrying in {l_TotalMilliseconds}ms...");
 
                                 await Task.Delay(l_TotalMilliseconds).ConfigureAwait(false);
                                 continue;
@@ -387,29 +456,31 @@ namespace CP_SDK.Network
                         }
                     }
 
-                    if ((l_Reply.IsSuccessStatusCode || (!l_Reply.ShouldRetry || p_DontRetry)))
+                    if (l_Reply.IsSuccessStatusCode || !l_Reply.ShouldRetry || p_DontRetry)
                     {
                         if (p_Progress != null)
                         {
-                            var l_MemoryStream = new MemoryStream();
-                            var l_Stream = await l_Response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+                            var    l_MemoryStream = new MemoryStream();
+                            Stream l_Stream       = await l_Response.Content.ReadAsStreamAsync().ConfigureAwait(false);
 
-                            var l_Buffer        = new byte[8192];
-                            var l_ContentLength = l_Response.Content.Headers.ContentLength;
-                            var l_TotalRead     = 0L;
+                            byte[] l_Buffer        = new byte[8192];
+                            long?  l_ContentLength = l_Response.Content.Headers.ContentLength;
+                            long   l_TotalRead     = 0L;
 
                             while (true)
                             {
                                 int l_ReadBytes;
-                                if ((l_ReadBytes = await l_Stream.ReadAsync(l_Buffer, 0, l_Buffer.Length, p_Token).ConfigureAwait(false)) > 0)
+                                if ((l_ReadBytes = await l_Stream.ReadAsync(l_Buffer, 0, l_Buffer.Length, p_Token)
+                                        .ConfigureAwait(false)) > 0)
                                 {
                                     if (!p_Token.IsCancellationRequested)
                                     {
                                         if (l_ContentLength.HasValue)
-                                            p_Progress?.Report((float)l_TotalRead / (float)l_ContentLength.Value);
+                                            p_Progress?.Report(l_TotalRead / (float)l_ContentLength.Value);
 
-                                        await l_MemoryStream.WriteAsync(l_Buffer, 0, l_ReadBytes, p_Token).ConfigureAwait(false);
-                                        l_TotalRead += (long)l_ReadBytes;
+                                        await l_MemoryStream.WriteAsync(l_Buffer, 0, l_ReadBytes, p_Token)
+                                            .ConfigureAwait(false);
+                                        l_TotalRead += l_ReadBytes;
                                     }
                                     else
                                         break;
@@ -430,11 +501,13 @@ namespace CP_SDK.Network
                     {
                         if (!l_Reply.ShouldRetry || p_DontRetry)
                         {
-                            ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebClientEx.{p_DebugName}] Request {SafeURL(p_URL)} failed with code {l_Reply.StatusCode}:\"{l_Reply.ReasonPhrase}\", not retrying");
+                            ChatPlexSDK.Logger.Error(
+                                $"[CP_SDK.Network][WebClientEx.{p_DebugName}] Request {SafeURL(p_URL)} failed with code {l_Reply.StatusCode}:\"{l_Reply.ReasonPhrase}\", not retrying");
                             break;
                         }
 
-                        ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebClientEx.{p_DebugName}] Request {SafeURL(p_URL)} failed with code {l_Reply.StatusCode}:\"{l_Reply.ReasonPhrase}\", next try in {RetryInterval} seconds...");
+                        ChatPlexSDK.Logger.Error(
+                            $"[CP_SDK.Network][WebClientEx.{p_DebugName}] Request {SafeURL(p_URL)} failed with code {l_Reply.StatusCode}:\"{l_Reply.ReasonPhrase}\", next try in {RetryInterval} seconds...");
 
                         await Task.Delay(RetryInterval * 1000).ConfigureAwait(false);
 
@@ -444,7 +517,7 @@ namespace CP_SDK.Network
                     p_Progress?.Report(1.0f);
                     break;
                 }
-                catch (System.Exception)
+                catch (Exception)
                 {
                     /// Do nothing here
                 }

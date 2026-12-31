@@ -18,6 +18,7 @@ namespace CP_SDK.Security
             HashAlgorithm l_Algorithm = System.Security.Cryptography.SHA256.Create();
             return l_Algorithm.ComputeHash(Encoding.UTF8.GetBytes(p_InputString));
         }
+
         /// <summary>
         /// Get Sha256 hash of a string
         /// </summary>
@@ -25,10 +26,11 @@ namespace CP_SDK.Security
         /// <returns>Bytes of Sha1 hash of InputString</returns>
         public static byte[] GetHashASCII(string p_InputString)
         {
-            byte[] bytes = Encoding.ASCII.GetBytes(p_InputString);
-            SHA256Managed sha256 = new SHA256Managed();
+            byte[] bytes  = Encoding.ASCII.GetBytes(p_InputString);
+            var    sha256 = new SHA256Managed();
             return sha256.ComputeHash(bytes);
         }
+
         /// <summary>
         /// Get Sha256 string hash of InputString
         /// </summary>
@@ -36,7 +38,7 @@ namespace CP_SDK.Security
         /// <returns>Sha1 string hash of InputString</returns>
         public static string GetHashString(string p_InputString)
         {
-            StringBuilder l_StringBuilder = new StringBuilder();
+            var l_StringBuilder = new StringBuilder();
             foreach (byte l_Byte in GetHash(p_InputString))
                 l_StringBuilder.Append(l_Byte.ToString("X2"));
 

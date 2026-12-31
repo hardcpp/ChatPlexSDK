@@ -1,15 +1,16 @@
-﻿using Newtonsoft.Json;
+﻿using CP_SDK.Config;
+using Newtonsoft.Json;
 
 namespace CP_SDK
 {
     /// <summary>
     /// ChatPlex SDK config
     /// </summary>
-    internal class CPConfig : Config.JsonConfig<CPConfig>
+    internal class CPConfig : JsonConfig<CPConfig>
     {
-        [JsonProperty] internal bool FirstRun = true;
+        [JsonProperty] internal bool FirstRun         = true;
         [JsonProperty] internal bool FirstChatCoreRun = true;
-        [JsonProperty] internal bool EventSpecials = true;
+        [JsonProperty] internal bool EventSpecials    = true;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -19,7 +20,7 @@ namespace CP_SDK
         /// </summary>
         /// <returns></returns>
         public override string GetRelativePath()
-            => $"ChatPlexSDK";
+            => "ChatPlexSDK";
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -30,7 +31,6 @@ namespace CP_SDK
         /// <param name="p_OnCreation">On creation</param>
         protected override void OnInit(bool p_OnCreation)
         {
-
         }
     }
 }

@@ -12,10 +12,11 @@ namespace CP_SDK.Chat
         /// Min RGB component for color scaling
         /// </summary>
         private const int MIN_RGB_OFFSET = 80;
+
         /// <summary>
         /// RGB scale factor
         /// </summary>
-        private const float RGB_SCALE = (255f - (float)MIN_RGB_OFFSET) / 255f;
+        private const float RGB_SCALE = (255f - MIN_RGB_OFFSET) / 255f;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -23,7 +24,10 @@ namespace CP_SDK.Chat
         /// <summary>
         /// Hexadecimal digits
         /// </summary>
-        private static char[] m_HexDigits = new char[] { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
+        private static readonly char[] m_HexDigits =
+        {
+            '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'
+        };
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -36,20 +40,15 @@ namespace CP_SDK.Chat
         public static string GetNameColor(string p_Name)
         {
             int l_NameHash = p_Name.GetHashCode();
-            int l_R = (int)(MIN_RGB_OFFSET + (RGB_SCALE * ((float)((l_NameHash >> 16) & 0xFF))));
-            int l_G = (int)(MIN_RGB_OFFSET + (RGB_SCALE * ((float)((l_NameHash >>  8) & 0xFF))));
-            int l_B = (int)(MIN_RGB_OFFSET + (RGB_SCALE * ((float)((l_NameHash >>  0) & 0xFF))));
+            int l_R        = (int)(MIN_RGB_OFFSET + (RGB_SCALE * ((l_NameHash >> 16) & 0xFF)));
+            int l_G        = (int)(MIN_RGB_OFFSET + (RGB_SCALE * ((l_NameHash >> 8)  & 0xFF)));
+            int l_B        = (int)(MIN_RGB_OFFSET + (RGB_SCALE * ((l_NameHash >> 0)  & 0xFF)));
 
-            var l_NameColor = new string(new char[]
+            string l_NameColor = new string(new[]
             {
-                '#',
-                m_HexDigits[(l_R >> 4) & 0xF],
-                m_HexDigits[(l_R >> 0) & 0xF],
-                m_HexDigits[(l_G >> 4) & 0xF],
-                m_HexDigits[(l_G >> 0) & 0xF],
-                m_HexDigits[(l_B >> 4) & 0xF],
-                m_HexDigits[(l_B >> 0) & 0xF],
-                'F',
+                '#', m_HexDigits[(l_R >> 4) & 0xF], m_HexDigits[(l_R >> 0) & 0xF],
+                m_HexDigits[(l_G      >> 4) & 0xF], m_HexDigits[(l_G >> 0) & 0xF],
+                m_HexDigits[(l_B      >> 4) & 0xF], m_HexDigits[(l_B >> 0) & 0xF], 'F',
                 'F'
             });
 
@@ -59,13 +58,8 @@ namespace CP_SDK.Chat
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public static TwitchChannel AsTwitchChannel(this IChatChannel channel)
-        {
-            return channel as TwitchChannel;
-        }
-        public static TwitchUser AsTwitchUser(this IChatUser user)
-        {
-            return user as TwitchUser;
-        }
+        public static TwitchChannel AsTwitchChannel(this IChatChannel channel) => channel as TwitchChannel;
+
+        public static TwitchUser AsTwitchUser(this IChatUser user) => user as TwitchUser;
     }
 }

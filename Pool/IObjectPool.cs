@@ -19,6 +19,7 @@ namespace CP_SDK.Pool
         /// </summary>
         /// <returns></returns>
         t_Type Get();
+
         /// <summary>
         /// Release an element
         /// </summary>

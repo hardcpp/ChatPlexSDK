@@ -1,12 +1,11 @@
-﻿using CP_SDK.Chat.Interfaces;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace CP_SDK.Chat.Models.Twitch
 {
     public class TwitchCheermoteData
     {
-        public string                       Prefix;
-        public List<TwitchCheermoteTier>    Tiers = new List<TwitchCheermoteTier>();
+        public string                    Prefix;
+        public List<TwitchCheermoteTier> Tiers = new List<TwitchCheermoteTier>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////

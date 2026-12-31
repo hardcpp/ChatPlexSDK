@@ -9,9 +9,9 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CTextSegmentedControl : MonoBehaviour
     {
-        public abstract RectTransform       RTransform  { get; }
-        public abstract ContentSizeFitter   CSizeFitter { get; }
-        public abstract LayoutElement       LElement    { get; }
+        public abstract RectTransform     RTransform  { get; }
+        public abstract ContentSizeFitter CSizeFitter { get; }
+        public abstract LayoutElement     LElement    { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -32,6 +32,7 @@ namespace CP_SDK.UI.Components
         /// </summary>
         /// <returns></returns>
         public abstract int GetActiveText();
+
         /// <summary>
         /// Get text count
         /// </summary>
@@ -48,6 +49,7 @@ namespace CP_SDK.UI.Components
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
         public abstract CTextSegmentedControl SetActiveText(int p_Index, bool p_Notify = true);
+
         /// <summary>
         /// Set texts
         /// </summary>

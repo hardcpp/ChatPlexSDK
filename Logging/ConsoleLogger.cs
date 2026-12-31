@@ -16,12 +16,13 @@ namespace CP_SDK.Logging
         {
             switch (p_Type)
             {
-                case ELogType.Error:    Console.WriteLine($"[ERROR] {p_Data}");     break;
-                case ELogType.Warning:  Console.WriteLine($"[WARNING] {p_Data}");   break;
-                case ELogType.Info:     Console.WriteLine($"[INFO] {p_Data}");      break;
-                case ELogType.Debug:    Console.WriteLine($"[DEBUG] {p_Data}");     break;
+                case ELogType.Error:   Console.WriteLine($"[ERROR] {p_Data}"); break;
+                case ELogType.Warning: Console.WriteLine($"[WARNING] {p_Data}"); break;
+                case ELogType.Info:    Console.WriteLine($"[INFO] {p_Data}"); break;
+                case ELogType.Debug:   Console.WriteLine($"[DEBUG] {p_Data}"); break;
             }
         }
+
         /// <summary>
         /// Log implementation
         /// </summary>
@@ -31,10 +32,10 @@ namespace CP_SDK.Logging
         {
             switch (p_Type)
             {
-                case ELogType.Error:    Console.WriteLine($"[ERROR] {p_Data}");     break;
-                case ELogType.Warning:  Console.WriteLine($"[WARNING] {p_Data}");   break;
-                case ELogType.Info:     Console.WriteLine($"[INFO] {p_Data}");      break;
-                case ELogType.Debug:    Console.WriteLine($"[DEBUG] {p_Data}");     break;
+                case ELogType.Error:   Console.WriteLine($"[ERROR] {p_Data}"); break;
+                case ELogType.Warning: Console.WriteLine($"[WARNING] {p_Data}"); break;
+                case ELogType.Info:    Console.WriteLine($"[INFO] {p_Data}"); break;
+                case ELogType.Debug:   Console.WriteLine($"[DEBUG] {p_Data}"); break;
             }
         }
     }

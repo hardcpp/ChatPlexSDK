@@ -1,5 +1,6 @@
-﻿using CP_SDK.XUI;
-using System;
+﻿using System;
+using CP_SDK.XUI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,8 +11,8 @@ namespace CP_SDK.UI.Modals
     /// </summary>
     public sealed class Message : IModal
     {
-        private XUIText m_Message;
         private Action  m_Callback;
+        private XUIText m_Message;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -25,30 +26,30 @@ namespace CP_SDK.UI.Modals
                 return;
 
             Templates.ModalRectLayout(
-                XUIHLayout.Make(
-                    XUIText.Make("Message...")
-                        .SetAlign(TMPro.TextAlignmentOptions.Top)
-                        .SetColor(Color.yellow)
-                        .Bind(ref m_Message)
+                    XUIHLayout.Make(
+                            XUIText.Make("Message...")
+                                .SetAlign(TextAlignmentOptions.Top)
+                                .SetColor(Color.yellow)
+                                .Bind(ref m_Message)
+                        )
+                        .OnReady(x =>
+                        {
+                            x.HOrVLayoutGroup.childForceExpandWidth = true;
+                            x.CSizeFitter.horizontalFit             = ContentSizeFitter.FitMode.Unconstrained;
+                        }),
+                    XUIHLayout.Make(
+                            XUIPrimaryButton.Make("OK", OnOKButton).SetWidth(20f)
+                        )
+                        .SetPadding(0)
                 )
-                .OnReady((x) => {
-                    x.HOrVLayoutGroup.childForceExpandWidth = true;
-                    x.CSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-                }),
-
-                XUIHLayout.Make(
-                    XUIPrimaryButton.Make("OK", OnOKButton).SetWidth(20f)
-                )
-                .SetPadding(0)
-            )
-            .BuildUI(transform);
+                .BuildUI(transform);
         }
+
         /// <summary>
         /// On modal close
         /// </summary>
         public override void OnClose()
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -75,10 +76,13 @@ namespace CP_SDK.UI.Modals
         {
             VController.CloseModal(this);
 
-            try { m_Callback?.Invoke(); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI.Modals][Message.OnOKButton] Error:");
+                m_Callback?.Invoke();
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI.Modals][Message.OnOKButton] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }

@@ -12,23 +12,27 @@ namespace CP_SDK.Animation
         /// <summary>
         /// Is frame delays consistent
         /// </summary>
-        private bool m_IsDelayConsistent = true;
+        private readonly bool m_IsDelayConsistent = true;
+
         /// <summary>
         /// Last frame change
         /// </summary>
         private long m_LastFrameChange;
+
         /// <summary>
         /// Active images
         /// </summary>
-        private List<Image> m_ActiveImages = new List<Image>(50);
+        private readonly List<Image> m_ActiveImages = new List<Image>(50);
+
         /// <summary>
         /// Active images count
         /// </summary>
-        private int m_ActiveCount = 0;
+        private int m_ActiveCount;
+
         /// <summary>
         /// Atlas UVs
         /// </summary>
-        private Rect[] m_UVs;
+        private readonly Rect[] m_UVs;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -37,18 +41,21 @@ namespace CP_SDK.Animation
         /// First frame
         /// </summary>
         public Sprite FirstFrame;
+
         /// <summary>
         /// Frames
         /// </summary>
         public Sprite[] Frames;
+
         /// <summary>
         /// Frame delays
         /// </summary>
         public ushort[] Delays;
+
         /// <summary>
         /// Current frame index
         /// </summary>
-        public uint CurrentFrameIndex = 0;
+        public uint CurrentFrameIndex;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -63,18 +70,19 @@ namespace CP_SDK.Animation
         {
             int l_FirstDelay = -1;
 
-            Frames  = new Sprite[p_UVs.Length];
-            m_UVs   = p_UVs;
-            Delays  = p_Delays;
+            Frames = new Sprite[p_UVs.Length];
+            m_UVs  = p_UVs;
+            Delays = p_Delays;
 
-            var l_Width     = p_Texture.width;
-            var l_Height    = p_Texture.height;
+            int l_Width  = p_Texture.width;
+            int l_Height = p_Texture.height;
             for (int l_Frame = 0; l_Frame < p_UVs.Length; ++l_Frame)
             {
-                var l_CurrentUV = p_UVs[l_Frame];
+                Rect l_CurrentUV = p_UVs[l_Frame];
                 Frames[l_Frame] = Sprite.Create(
                     p_Texture,
-                    new Rect(l_CurrentUV.x * l_Width, l_CurrentUV.y * l_Height, l_CurrentUV.width * l_Width, l_CurrentUV.height * l_Height),
+                    new Rect(l_CurrentUV.x      * l_Width, l_CurrentUV.y * l_Height, l_CurrentUV.width * l_Width,
+                             l_CurrentUV.height * l_Height),
                     new Vector2(0.0f, 0.0f),
                     100.0f,
                     0,
@@ -107,6 +115,7 @@ namespace CP_SDK.Animation
 
             m_ActiveCount = m_ActiveImages.Count;
         }
+
         /// <summary>
         /// Unregister an image
         /// </summary>
@@ -143,10 +152,9 @@ namespace CP_SDK.Animation
                 CurrentFrameIndex++;
                 if (CurrentFrameIndex >= m_UVs.Length)
                     CurrentFrameIndex = 0;
-            }
-            while (!m_IsDelayConsistent && Delays[CurrentFrameIndex] == 0);
+            } while (!m_IsDelayConsistent && Delays[CurrentFrameIndex] == 0);
 
-            var l_NewSprite = Frames[CurrentFrameIndex];
+            Sprite l_NewSprite = Frames[CurrentFrameIndex];
             for (int l_I = 0; l_I < m_ActiveCount; ++l_I)
                 m_ActiveImages[l_I].sprite = l_NewSprite;
         }

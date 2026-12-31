@@ -1,12 +1,17 @@
-﻿namespace CP_SDK.XUI
+﻿using CP_SDK.UI.Components;
+
+namespace CP_SDK.XUI
 {
     /// <summary>
     /// CVLayout XUI Element
     /// </summary>
     public class XUIVLayout
-        : _XUIHOrVLayout<XUIVLayout, UI.Components.CVLayout>
+        : _XUIHOrVLayout<XUIVLayout, CVLayout>
     {
-        protected XUIVLayout(string p_Name, params IXUIElement[] p_Childs) : base(p_Name, p_Childs) { }
+        protected XUIVLayout(string p_Name, params IXUIElement[] p_Childs)
+            : base(p_Name, p_Childs)
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -17,6 +22,7 @@
         /// <param name="p_Childs">Child XUI Elements</param>
         public static XUIVLayout Make(params IXUIElement[] p_Childs)
             => new XUIVLayout("XUIVLayout", p_Childs);
+
         /// <summary>
         /// Constructor
         /// </summary>

@@ -1,4 +1,5 @@
 ﻿using System;
+using CP_SDK.Misc;
 
 namespace CP_SDK.UI
 {
@@ -8,10 +9,10 @@ namespace CP_SDK.UI
             => Math.Round(p_Value * 100f, 2) + " %";
 
         public static string Minutes(float p_Value)
-            => ((int)p_Value) + " Minute" + (((int)p_Value) > 1 ? "s" : "");
+            => (int)p_Value + " Minute" + ((int)p_Value > 1 ? "s" : "");
 
         public static string Days(float p_Value)
-            => ((int)p_Value) + " Day" + (((int)p_Value) > 1 ? "s" : "");
+            => (int)p_Value + " Day" + ((int)p_Value > 1 ? "s" : "");
 
         public static string TimeShortBaseSeconds(float p_Value)
         {
@@ -32,26 +33,26 @@ namespace CP_SDK.UI
 
             if (l_Days > 0)
                 return $"{l_Days}d {l_Hours}h {l_Minutes}m {l_TotalSeconds}s";
-            else if (l_Hours > 0)
+            if (l_Hours > 0)
                 return $"{l_Hours}h {l_Minutes}m {l_TotalSeconds}s";
-            else if (l_Minutes > 0)
+            if (l_Minutes > 0)
                 return $"{l_Minutes}m {l_TotalSeconds}s";
-            else
-                return $"{l_TotalSeconds}s";
+            return $"{l_TotalSeconds}s";
         }
 
         public static string MillisecondsShort(float p_Value)
-            => ((int)p_Value) + "ms";
+            => (int)p_Value + "ms";
 
         public static string DateMonthFrom2018(float p_Value)
         {
-            int l_Year = 2018 + (((int)p_Value) / 12);
-            return Misc.Time.MonthNames[((int)p_Value) % 12] + " " + l_Year;
+            int l_Year = 2018 + ((int)p_Value / 12);
+            return Time.MonthNames[(int)p_Value % 12] + " " + l_Year;
         }
+
         public static string DateMonthFrom2018Short(float p_Value)
         {
-            int l_Year = 2018 + (((int)p_Value) / 12);
-            return Misc.Time.MonthNamesShort[((int)p_Value) % 12] + " " + l_Year;
+            int l_Year = 2018 + ((int)p_Value / 12);
+            return Time.MonthNamesShort[(int)p_Value % 12] + " " + l_Year;
         }
     }
 }

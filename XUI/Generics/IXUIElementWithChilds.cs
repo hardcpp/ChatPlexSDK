@@ -14,7 +14,7 @@ namespace CP_SDK.XUI
         /// <summary>
         /// Child elements
         /// </summary>
-        protected readonly IXUIElement[] m_Childs = null;
+        protected readonly IXUIElement[] m_Childs;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -42,7 +42,7 @@ namespace CP_SDK.XUI
             if (m_Childs == null || m_Childs.Length == 0)
                 return;
 
-            for (var l_I = 0; l_I < m_Childs.Length; ++l_I)
+            for (int l_I = 0; l_I < m_Childs.Length; ++l_I)
                 m_Childs[l_I].BuildUI(p_Parent);
         }
 
@@ -57,7 +57,7 @@ namespace CP_SDK.XUI
         /// <returns></returns>
         public t_Base ForEachDirect<t_ChildType>(Action<t_ChildType> p_Functor)
         {
-            for (var l_I = 0; l_I < m_Childs.Length; ++l_I)
+            for (int l_I = 0; l_I < m_Childs.Length; ++l_I)
             {
                 if (!(m_Childs[l_I] is t_ChildType l_Casted))
                     continue;

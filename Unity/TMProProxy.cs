@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using TMPro;
 using UnityEngine;
 
 namespace TMPro
@@ -30,11 +29,8 @@ namespace TMPro
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int GetSimpleHashCode(string p_String)
         {
-            int num = 0;
-            for (int i = 0; i < p_String.Length; i++)
-            {
-                num = ((num << 5) + num) ^ p_String[i];
-            }
+            int num                                       = 0;
+            for (int i = 0; i < p_String.Length; i++) num = ((num << 5) + num) ^ p_String[i];
 
             return num;
         }
@@ -42,7 +38,6 @@ namespace TMPro
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Vector2 TMP_Text_GetRendererValues(TMP_Text p_Text)
             => p_Text.GetRenderedValues();
-
     }
 #endif
 }

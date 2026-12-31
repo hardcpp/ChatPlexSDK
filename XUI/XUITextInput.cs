@@ -1,4 +1,6 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using UnityEngine;
 
 namespace CP_SDK.XUI
@@ -7,17 +9,15 @@ namespace CP_SDK.XUI
     /// CTextInput XUI Element
     /// </summary>
     public class XUITextInput
-        : IXUIElement, IXUIElementReady<XUITextInput, UI.Components.CTextInput>, IXUIBindable<XUITextInput>
+        : IXUIElement, IXUIElementReady<XUITextInput, CTextInput>, IXUIBindable<XUITextInput>
     {
-        private UI.Components.CTextInput m_Element = null;
-
-        private event Action<UI.Components.CTextInput> m_OnReady;
+        private event Action<CTextInput> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform               RTransform  => Element?.RTransform;
-        public          UI.Components.CTextInput    Element     => m_Element;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          CTextInput    Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -37,6 +37,7 @@ namespace CP_SDK.XUI
         /// <param name="p_PlaceHolder">Placeholder text</param>
         public static XUITextInput Make(string p_PlaceHolder)
             => new XUITextInput("XUITextInput", p_PlaceHolder);
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -54,12 +55,16 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element = UI.UISystem.TextInputFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.TextInputFactory.Create(m_InitialName, p_Parent);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUITextInput.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUITextInput.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -72,12 +77,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUITextInput OnReady(Action<UI.Components.CTextInput> p_Functor)
+        public XUITextInput OnReady(Action<CTextInput> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -98,7 +104,8 @@ namespace CP_SDK.XUI
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public XUITextInput OnValueChanged(Action<string> p_Functor, bool p_Add = true) => OnReady(x => x.OnValueChanged(p_Functor, p_Add));
+        public XUITextInput OnValueChanged(Action<string> p_Functor, bool p_Add = true)
+            => OnReady(x => x.OnValueChanged(p_Functor, p_Add));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -119,24 +126,28 @@ namespace CP_SDK.XUI
         /// <param name="p_Interactable">New state</param>
         /// <returns></returns>
         public XUITextInput SetInteractable(bool p_Interactable) => OnReady(x => x.SetInteractable(p_Interactable));
+
         /// <summary>
         /// Set is password
         /// </summary>
         /// <param name="p_IsPassword">Is password?</param>
         /// <returns></returns>
         public XUITextInput SetIsPassword(bool p_IsPassword) => OnReady(x => x.SetIsPassword(p_IsPassword));
+
         /// <summary>
         /// Set place holder
         /// </summary>
         /// <param name="p_PlaceHolder">New place holder</param>
         /// <returns></returns>
         public XUITextInput SetPlaceHolder(string p_PlaceHolder) => OnReady(x => x.SetPlaceHolder(p_PlaceHolder));
+
         /// <summary>
         /// Set value
         /// </summary>
         /// <param name="p_Value">New value</param>
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
-        public XUITextInput SetValue(string p_Value, bool p_Notify = true) => OnReady(x => x.SetValue(p_Value, p_Notify));
+        public XUITextInput SetValue(string p_Value, bool p_Notify = true)
+            => OnReady(x => x.SetValue(p_Value, p_Notify));
     }
 }

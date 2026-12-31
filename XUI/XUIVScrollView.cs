@@ -1,4 +1,6 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using UnityEngine;
 
 namespace CP_SDK.XUI
@@ -7,22 +9,24 @@ namespace CP_SDK.XUI
     /// CVScrollView XUI Element
     /// </summary>
     public class XUIVScrollView
-        : IXUIElementWithChilds<XUIVScrollView>, IXUIElementReady<XUIVScrollView, UI.Components.CVScrollView>, IXUIBindable<XUIVScrollView>
+        : IXUIElementWithChilds<XUIVScrollView>, IXUIElementReady<XUIVScrollView, CVScrollView>,
+          IXUIBindable<XUIVScrollView>
     {
-        private UI.Components.CVScrollView m_Element = null;
-
-        private event Action<UI.Components.CVScrollView> m_OnReady;
+        private event Action<CVScrollView> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform               RTransform  => Element?.RTransform;
-        public          UI.Components.CVScrollView  Element     => m_Element;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          CVScrollView  Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        protected XUIVScrollView(string p_Name, params IXUIElement[] p_Childs) : base(p_Name, p_Childs) { }
+        protected XUIVScrollView(string p_Name, params IXUIElement[] p_Childs)
+            : base(p_Name, p_Childs)
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -33,6 +37,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Childs">Child XUI Elements</param>
         public static XUIVScrollView Make(params IXUIElement[] p_Childs)
             => new XUIVScrollView("XUIVScrollView", p_Childs);
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -50,14 +55,18 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element = UI.UISystem.VScrollViewFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.VScrollViewFactory.Create(m_InitialName, p_Parent);
 
-            BuildUIChilds(m_Element.Container);
+            BuildUIChilds(Element.Container);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUIVScrollView.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUIVScrollView.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -70,12 +79,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUIVScrollView OnReady(Action<UI.Components.CVScrollView> p_Functor)
+        public XUIVScrollView OnReady(Action<CVScrollView> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>

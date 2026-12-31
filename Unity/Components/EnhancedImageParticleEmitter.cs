@@ -8,24 +8,10 @@ namespace CP_SDK.Unity.Components
     /// </summary>
     public class EnhancedImageParticleEmitter : MonoBehaviour
     {
-        public class EmitterConfig
-        {
-            [JsonProperty] public bool Enabled = true;
-            [JsonProperty] public string Name = "New emitter";
-
-            [JsonProperty] public float Size = 1f;
-            [JsonProperty] public float Speed = 1f;
-
-            [JsonProperty] public float PosX = 0.00f;
-            [JsonProperty] public float PosY = 11.00f;
-            [JsonProperty] public float PosZ = 3.50f;
-            [JsonProperty] public float RotX = 90.00f;
-            [JsonProperty] public float RotY = 0.00f;
-            [JsonProperty] public float RotZ = 0.00f;
-            [JsonProperty] public float SizeX = 10.00f;
-            [JsonProperty] public float SizeY = 1.25f;
-            [JsonProperty] public float SizeZ = 2.00f;
-        }
+        /// <summary>
+        /// Emitter config
+        /// </summary>
+        internal EmitterConfig Config = null;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -34,26 +20,11 @@ namespace CP_SDK.Unity.Components
         /// Group
         /// </summary>
         internal EnhancedImageParticleEmitterGroup Group = null;
-        /// <summary>
-        /// Emitter config
-        /// </summary>
-        internal EmitterConfig Config = null;
-        /// <summary>
-        /// Particle system
-        /// </summary>
-        internal ParticleSystem PS = null;
-        /// <summary>
-        /// Particle system renderer
-        /// </summary>
-        internal ParticleSystemRenderer PSR = null;
-        /// <summary>
-        /// Preview material template
-        /// </summary>
-        internal Material PreviewMaterialTemplate = null;
+
         /// <summary>
         /// Life time
         /// </summary>
-        internal float LifeTime = 0f;
+        internal float LifeTime;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -61,7 +32,22 @@ namespace CP_SDK.Unity.Components
         /// <summary>
         /// Preview object
         /// </summary>
-        private GameObject m_Preview = null;
+        private GameObject m_Preview;
+
+        /// <summary>
+        /// Preview material template
+        /// </summary>
+        internal Material PreviewMaterialTemplate = null;
+
+        /// <summary>
+        /// Particle system
+        /// </summary>
+        internal ParticleSystem PS;
+
+        /// <summary>
+        /// Particle system renderer
+        /// </summary>
+        internal ParticleSystemRenderer PSR;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -71,8 +57,8 @@ namespace CP_SDK.Unity.Components
         /// </summary>
         internal void Awake()
         {
-            PS    = gameObject.GetComponent<ParticleSystem>();
-            PSR   = gameObject.GetComponent<ParticleSystemRenderer>();
+            PS  = gameObject.GetComponent<ParticleSystem>();
+            PSR = gameObject.GetComponent<ParticleSystemRenderer>();
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -88,28 +74,29 @@ namespace CP_SDK.Unity.Components
 
             transform.localPosition = new Vector3(Config.PosX, Config.PosY, Config.PosZ);
 
-            var l_Shape = PS.shape;
-            l_Shape.rotation    = new Vector3(Config.RotX,     Config.RotY,   Config.RotZ);
-            l_Shape.scale       = new Vector3(Config.SizeX,    Config.SizeY,  Config.SizeZ);
+            ParticleSystem.ShapeModule l_Shape = PS.shape;
+            l_Shape.rotation = new Vector3(Config.RotX,  Config.RotY,  Config.RotZ);
+            l_Shape.scale    = new Vector3(Config.SizeX, Config.SizeY, Config.SizeZ);
 
             /// Update preview if enabled
             if (m_Preview)
             {
-                m_Preview.transform.localScale          = l_Shape.scale;
-                m_Preview.transform.localEulerAngles    = l_Shape.rotation;
+                m_Preview.transform.localScale       = l_Shape.scale;
+                m_Preview.transform.localEulerAngles = l_Shape.rotation;
             }
 
-            var l_Size  = Group.Manager.Size  * Config.Size;
-            var l_Speed = Group.Manager.Speed * Config.Speed;
+            float l_Size  = Group.Manager.Size  * Config.Size;
+            float l_Speed = Group.Manager.Speed * Config.Speed;
 
-            var l_Main = PS.main;
-            l_Main.startSize3D      = false;
-            l_Main.startSize        = l_Size;
-            l_Main.startSpeed       = l_Speed;
-            l_Main.startLifetime    = Mathf.Min((8 / (Mathf.Max(l_Speed - 1, 0.01f))) + 1, 7f);
+            ParticleSystem.MainModule l_Main = PS.main;
+            l_Main.startSize3D   = false;
+            l_Main.startSize     = l_Size;
+            l_Main.startSpeed    = l_Speed;
+            l_Main.startLifetime = Mathf.Min((8 / Mathf.Max(l_Speed - 1, 0.01f)) + 1, 7f);
 
             LifeTime = l_Main.startLifetime.constant;
         }
+
         /// <summary>
         /// Set preview enabled
         /// </summary>
@@ -120,9 +107,9 @@ namespace CP_SDK.Unity.Components
             if (!p_Enabled)
             {
                 if (m_Preview)
-                    GameObject.DestroyImmediate(m_Preview);
+                    DestroyImmediate(m_Preview);
 
-                var l_Emission = PS.emission;
+                ParticleSystem.EmissionModule l_Emission = PS.emission;
                 l_Emission.enabled = false;
                 PS.Stop();
 
@@ -132,21 +119,21 @@ namespace CP_SDK.Unity.Components
             {
                 if (!m_Preview)
                 {
-                    var l_Shape = PS.shape;
+                    ParticleSystem.ShapeModule l_Shape = PS.shape;
 
                     m_Preview = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     m_Preview.transform.SetParent(transform, false);
-                    m_Preview.transform.localPosition       = Vector3.zero;
-                    m_Preview.transform.localScale          = l_Shape.scale;
-                    m_Preview.transform.localEulerAngles    = l_Shape.rotation;
+                    m_Preview.transform.localPosition    = Vector3.zero;
+                    m_Preview.transform.localScale       = l_Shape.scale;
+                    m_Preview.transform.localEulerAngles = l_Shape.rotation;
 
-                    GameObject.DestroyImmediate(m_Preview.GetComponent<BoxCollider>());
+                    DestroyImmediate(m_Preview.GetComponent<BoxCollider>());
 
                     var l_Material = new Material(PreviewMaterialTemplate);
                     m_Preview.GetComponent<MeshRenderer>().material = l_Material;
                 }
 
-                var l_Emission = PS.emission;
+                ParticleSystem.EmissionModule l_Emission = PS.emission;
                 l_Emission.enabled = true;
 
                 float l_Factor = Mathf.Pow(2, -2);
@@ -155,6 +142,25 @@ namespace CP_SDK.Unity.Components
 
                 PS.Play();
             }
+        }
+
+        public class EmitterConfig
+        {
+            [JsonProperty] public bool   Enabled = true;
+            [JsonProperty] public string Name    = "New emitter";
+
+            [JsonProperty] public float Size  = 1f;
+            [JsonProperty] public float Speed = 1f;
+
+            [JsonProperty] public float PosX;
+            [JsonProperty] public float PosY = 11.00f;
+            [JsonProperty] public float PosZ = 3.50f;
+            [JsonProperty] public float RotX = 90.00f;
+            [JsonProperty] public float RotY;
+            [JsonProperty] public float RotZ;
+            [JsonProperty] public float SizeX = 10.00f;
+            [JsonProperty] public float SizeY = 1.25f;
+            [JsonProperty] public float SizeZ = 2.00f;
         }
     }
 }

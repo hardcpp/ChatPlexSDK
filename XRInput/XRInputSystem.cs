@@ -153,9 +153,9 @@ namespace CP_SDK.XRInput
         protected void Start()
         {
             /// Grab config
-            EnableRaycasting            = true;
-            RaycastingUILayerMask       = 1 << UI.UISystem.UILayer;
-            RaycastingUIMaxDistance     = 40.0f;
+            EnableRaycasting = true;
+            RaycastingUILayerMask = 1 << UI.UISystem.UILayer;
+            RaycastingUIMaxDistance = 40.0f;
         }
         /// <summary>
         /// On component disable
@@ -221,11 +221,12 @@ namespace CP_SDK.XRInput
             {
                 l_PointerData.pointerCurrentRaycast = new RaycastResult()
                 {
-                    worldPosition   = l_RaycastingController.RawTransform?.position ?? Vector3.zero,
-                    worldNormal     = l_RaycastingController.RawTransform?.forward  ?? Vector3.forward
+                    worldPosition = l_RaycastingController.RawTransform?.position ?? Vector3.zero,
+                    worldNormal = l_RaycastingController.RawTransform?.forward  ?? Vector3.forward
                 };
 
-                var l_ScrollDelta = new Vector2(l_RaycastingController.Axis0Joystick.x * -1f, l_RaycastingController.Axis0Joystick.y);
+                var l_ScrollDelta =
+ new Vector2(l_RaycastingController.Axis0Joystick.x * -1f, l_RaycastingController.Axis0Joystick.y);
                 l_PointerData.scrollDelta = l_ScrollDelta;
             }
 
@@ -257,8 +258,8 @@ namespace CP_SDK.XRInput
             m_RaycastResultCache.Clear();
 
             l_PointerData.pointerCurrentRaycast = l_FirstRaycast;
-            l_PointerData.delta                 = l_WasCreated ? Vector2.zero : l_FirstRaycast.screenPosition - l_PointerData.position;
-            l_PointerData.position              = l_FirstRaycast.screenPosition;
+            l_PointerData.delta = l_WasCreated ? Vector2.zero : l_FirstRaycast.screenPosition - l_PointerData.position;
+            l_PointerData.position = l_FirstRaycast.screenPosition;
 
             if (RaycastingController)
                 XRLaserPointer.Instance.SetDistance(l_FirstRaycast.gameObject ? l_FirstRaycast.distance : 0f);
@@ -266,8 +267,8 @@ namespace CP_SDK.XRInput
             var l_StateForMouseButton = PointerEventData.FramePressState.NotChanged;
             if (l_RaycastingController && l_RaycastingController.isActiveAndEnabled)
             {
-                var l_TriggerValue  = l_RaycastingController.IsButtonPressed(EXRInputButton.Axis1Button) ? 1f : 0.0f;
-                var l_ButtonState   = m_MouseState.GetFakeButtonState(PointerEventData.InputButton.Left);
+                var l_TriggerValue = l_RaycastingController.IsButtonPressed(EXRInputButton.Axis1Button) ? 1f : 0.0f;
+                var l_ButtonState = m_MouseState.GetFakeButtonState(PointerEventData.InputButton.Left);
 
                 if ((double)l_ButtonState.PressedValue < s_MinTriggerValue && (double)l_TriggerValue >= s_MinTriggerValue)
                     l_StateForMouseButton = PointerEventData.FramePressState.Pressed;
@@ -347,22 +348,23 @@ namespace CP_SDK.XRInput
         /// <param name="p_MouseButtonEvent">Event data</param>
         private void HandleFakeMousePress(PointerInputModule.MouseButtonEventData p_MouseButtonEvent)
         {
-            var l_ButtonData        = p_MouseButtonEvent.buttonData;
+            var l_ButtonData = p_MouseButtonEvent.buttonData;
             var l_CurrentGameObject = l_ButtonData.pointerCurrentRaycast.gameObject;
 
             bool l_HasHandler = false;
             if (p_MouseButtonEvent.PressedThisFrame())
             {
-                l_ButtonData.eligibleForClick       = true;
-                l_ButtonData.delta                  = Vector2.zero;
-                l_ButtonData.dragging               = false;
-                l_ButtonData.useDragThreshold       = true;
-                l_ButtonData.pressPosition          = l_ButtonData.position;
-                l_ButtonData.pointerPressRaycast    = l_ButtonData.pointerCurrentRaycast;
+                l_ButtonData.eligibleForClick = true;
+                l_ButtonData.delta = Vector2.zero;
+                l_ButtonData.dragging = false;
+                l_ButtonData.useDragThreshold = true;
+                l_ButtonData.pressPosition = l_ButtonData.position;
+                l_ButtonData.pointerPressRaycast = l_ButtonData.pointerCurrentRaycast;
 
                 DeselectIfSelectionChanged(l_CurrentGameObject, l_ButtonData);
 
-                var l_PointerDownHandler = ExecuteEvents.ExecuteHierarchy(l_CurrentGameObject, l_ButtonData, ExecuteEvents.pointerDownHandler);
+                var l_PointerDownHandler =
+ ExecuteEvents.ExecuteHierarchy(l_CurrentGameObject, l_ButtonData, ExecuteEvents.pointerDownHandler);
 
                 if (l_PointerDownHandler == null)
                     l_PointerDownHandler = ExecuteEvents.GetEventHandler<IPointerClickHandler>(l_CurrentGameObject);
@@ -380,16 +382,17 @@ namespace CP_SDK.XRInput
                 else
                     l_ButtonData.clickCount = 1;
 
-                l_ButtonData.pointerPress       = l_PointerDownHandler;
-                l_ButtonData.rawPointerPress    = l_CurrentGameObject;
-                l_ButtonData.clickTime          = l_UnscaledTime;
-                l_ButtonData.pointerDrag        = ExecuteEvents.GetEventHandler<IDragHandler>(l_CurrentGameObject);
+                l_ButtonData.pointerPress = l_PointerDownHandler;
+                l_ButtonData.rawPointerPress = l_CurrentGameObject;
+                l_ButtonData.clickTime = l_UnscaledTime;
+                l_ButtonData.pointerDrag = ExecuteEvents.GetEventHandler<IDragHandler>(l_CurrentGameObject);
 
                 if (l_ButtonData.pointerDrag != null)
                     ExecuteEvents.Execute(l_ButtonData.pointerDrag, l_ButtonData, ExecuteEvents.initializePotentialDrag);
 
                 l_ButtonData.eligibleForClick = true;
-                l_HasHandler = l_ButtonData.pointerPress != null && l_ButtonData.pointerPress.GetComponent<IPointerClickHandler>() != null;
+                l_HasHandler =
+ l_ButtonData.pointerPress != null && l_ButtonData.pointerPress.GetComponent<IPointerClickHandler>() != null;
             }
 
             if (!(p_MouseButtonEvent.ReleasedThisFrame() | l_HasHandler))
@@ -406,15 +409,15 @@ namespace CP_SDK.XRInput
 
             EventSystem.current.SetSelectedGameObject(null, null);
 
-            l_ButtonData.eligibleForClick   = false;
-            l_ButtonData.pointerPress       = null;
-            l_ButtonData.rawPointerPress    = null;
+            l_ButtonData.eligibleForClick = false;
+            l_ButtonData.pointerPress = null;
+            l_ButtonData.rawPointerPress = null;
 
             if (l_ButtonData.pointerDrag != null && l_ButtonData.dragging)
                 ExecuteEvents.Execute(l_ButtonData.pointerDrag, l_ButtonData, ExecuteEvents.endDragHandler);
 
-            l_ButtonData.dragging       = false;
-            l_ButtonData.pointerDrag    = null;
+            l_ButtonData.dragging = false;
+            l_ButtonData.pointerDrag = null;
 
             if (l_CurrentGameObject == l_ButtonData.pointerEnter)
                 return;
@@ -487,7 +490,7 @@ namespace CP_SDK.XRInput
 
                 for (int l_ComponentI = 0; l_ComponentI < m_ComponentList.Count; ++l_ComponentI)
                 {
-                    var l_Selectable  = m_ComponentList[l_ComponentI] as Selectable;
+                    var l_Selectable = m_ComponentList[l_ComponentI] as Selectable;
                     var l_CanvasGroup = m_ComponentList[l_ComponentI] as CanvasGroup;
 
                     l_IsNotInteractable = l_IsNotInteractable
@@ -536,8 +539,8 @@ namespace CP_SDK.XRInput
             {
                 ExecuteEvents.Execute(p_PointerEventData.pointerPress, p_PointerEventData, ExecuteEvents.pointerUpHandler);
                 p_PointerEventData.eligibleForClick = false;
-                p_PointerEventData.pointerPress     = null;
-                p_PointerEventData.rawPointerPress  = null;
+                p_PointerEventData.pointerPress = null;
+                p_PointerEventData.rawPointerPress = null;
             }
 
             ExecuteEvents.Execute(p_PointerEventData.pointerDrag, p_PointerEventData, ExecuteEvents.dragHandler);
@@ -571,7 +574,8 @@ namespace CP_SDK.XRInput
             {
                 try
                 {
-                    var l_EventData = GetFakeMouseState().GetFakeButtonState(PointerEventData.InputButton.Left).EventData;
+                    var l_EventData =
+ GetFakeMouseState().GetFakeButtonState(PointerEventData.InputButton.Left).EventData;
 
                     HandleFakeMousePress(l_EventData);
 

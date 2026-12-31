@@ -1,7 +1,9 @@
 ﻿#if CP_SDK_UNITY
 using System;
+using System.Drawing;
 using System.IO;
 using UnityEngine;
+using Color = System.Drawing.Color;
 
 namespace CP_SDK.Unity
 {
@@ -25,7 +27,7 @@ namespace CP_SDK.Unity
                     if (l_Texture.LoadImage(p_Bytes))
                         return l_Texture;
                 }
-                catch (System.Exception l_Exception)
+                catch (Exception l_Exception)
                 {
                     ChatPlexSDK.Logger?.Error("[CP_SDK.Unity][Texture2D.CreateFromRaw] Failed");
                     ChatPlexSDK.Logger?.Error(l_Exception);
@@ -35,6 +37,7 @@ namespace CP_SDK.Unity
 
             return null;
         }
+
         /// <summary>
         /// Create texture from raw data using System.Drawing
         /// </summary>
@@ -46,23 +49,24 @@ namespace CP_SDK.Unity
             {
                 try
                 {
-                    using (var l_DrawImage = System.Drawing.Image.FromStream(new MemoryStream(p_Bytes)))
+                    using (Image l_DrawImage = Image.FromStream(new MemoryStream(p_Bytes)))
                     {
-                        using (var l_Bitmap = new System.Drawing.Bitmap(l_DrawImage))
+                        using (var l_Bitmap = new Bitmap(l_DrawImage))
                         {
                             var l_Colors = new Color32[l_Bitmap.Height * l_Bitmap.Width];
 
-                            for (var l_Y = 0; l_Y < l_Bitmap.Height; l_Y++)
+                            for (int l_Y = 0; l_Y < l_Bitmap.Height; l_Y++)
                             {
-                                for (var l_X = 0; l_X < l_Bitmap.Width; l_X++)
+                                for (int l_X = 0; l_X < l_Bitmap.Width; l_X++)
                                 {
-                                    var l_SourceColor = l_Bitmap.GetPixel(l_X, l_Y);
-                                    l_Colors[(l_Bitmap.Height - l_Y - 1) * l_Bitmap.Width + l_X] = new Color32(l_SourceColor.R, l_SourceColor.G, l_SourceColor.B, l_SourceColor.A);
+                                    Color l_SourceColor = l_Bitmap.GetPixel(l_X, l_Y);
+                                    l_Colors[((l_Bitmap.Height - l_Y - 1) * l_Bitmap.Width) + l_X] =
+                                        new Color32(l_SourceColor.R, l_SourceColor.G, l_SourceColor.B, l_SourceColor.A);
                                 }
                             }
 
-                            var l_Width     = l_Bitmap.Width;
-                            var l_Height    = l_Bitmap.Height;
+                            int l_Width  = l_Bitmap.Width;
+                            int l_Height = l_Bitmap.Height;
 
                             MTMainThreadInvoker.Enqueue(() =>
                             {
@@ -70,12 +74,12 @@ namespace CP_SDK.Unity
 
                                 try
                                 {
-                                    l_Texture = new Texture2D(l_Width, l_Height, TextureFormat.RGBA32, false);
+                                    l_Texture          = new Texture2D(l_Width, l_Height, TextureFormat.RGBA32, false);
                                     l_Texture.wrapMode = TextureWrapMode.Clamp;
                                     l_Texture.SetPixels32(l_Colors);
                                     l_Texture.Apply(true);
                                 }
-                                catch (System.Exception l_Exception)
+                                catch (Exception l_Exception)
                                 {
                                     ChatPlexSDK.Logger.Error("[CP_SDK.Unity][Texture2D.CreateFromRawEx] Error2:");
                                     ChatPlexSDK.Logger.Error(l_Exception);
@@ -85,7 +89,7 @@ namespace CP_SDK.Unity
                                 {
                                     p_Callback?.Invoke(l_Texture);
                                 }
-                                catch (System.Exception l_Exception)
+                                catch (Exception l_Exception)
                                 {
                                     ChatPlexSDK.Logger.Error("[CP_SDK.Unity][Texture2D.CreateFromRawEx] Error3:");
                                     ChatPlexSDK.Logger.Error(l_Exception);

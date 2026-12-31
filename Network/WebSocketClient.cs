@@ -12,16 +12,16 @@ namespace CP_SDK.Network
     /// </summary>
     public class WebSocketClient
     {
-        private object                                  m_LockObject            = new object();
-        private System.Net.WebSockets.ClientWebSocket   m_Client;
-        private DateTime                                m_StartTime;
-        private string                                  m_URI                   = "";
-        private CancellationTokenSource                 m_CancellationToken;
-        private byte[]                                  m_ReceiveBuffer         = new byte[1024 * 10];
-        private byte[]                                  m_SendBuffer            = new byte[1024 * 10];
-        private SemaphoreSlim                           m_SendSemaphoreSlim     = new SemaphoreSlim(1, 1);
-        private SemaphoreSlim                           m_ReconnectLock         = new SemaphoreSlim(1, 1);
-        private bool                                    m_Disconnecting         = false;
+        private readonly object                  m_LockObject = new object();
+        private          ClientWebSocket         m_Client;
+        private          DateTime                m_StartTime;
+        private          string                  m_URI = "";
+        private          CancellationTokenSource m_CancellationToken;
+        private readonly byte[]                  m_ReceiveBuffer     = new byte[1024 * 10];
+        private readonly byte[]                  m_SendBuffer        = new byte[1024 * 10];
+        private readonly SemaphoreSlim           m_SendSemaphoreSlim = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim           m_ReconnectLock     = new SemaphoreSlim(1, 1);
+        private          bool                    m_Disconnecting;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -29,11 +29,15 @@ namespace CP_SDK.Network
         /// <summary>
         /// Is connected
         /// </summary>
-        public bool IsConnected => !(m_Client is null) && (m_Client.State == System.Net.WebSockets.WebSocketState.Open || m_Client.State == System.Net.WebSockets.WebSocketState.Connecting);
+        public bool IsConnected => !(m_Client is null) &&
+                                   (m_Client.State == WebSocketState.Open ||
+                                    m_Client.State == WebSocketState.Connecting);
+
         /// <summary>
         /// Should auto reconnect
         /// </summary>
         public bool AutoReconnect { get; set; } = true;
+
         /// <summary>
         /// Reconnect delay in milliseconds
         /// </summary>
@@ -46,14 +50,17 @@ namespace CP_SDK.Network
         /// On connection open
         /// </summary>
         public event Action OnOpen;
+
         /// <summary>
         /// On connection close
         /// </summary>
         public event Action<WebSocketCloseStatus?, string> OnClose;
+
         /// <summary>
         /// On error
         /// </summary>
         public event Action OnError;
+
         /// <summary>
         /// On message received
         /// </summary>
@@ -109,25 +116,25 @@ namespace CP_SDK.Network
 
                         try
                         {
-                            m_Client    = new System.Net.WebSockets.ClientWebSocket();
+                            m_Client    = new ClientWebSocket();
                             m_StartTime = DateTime.UtcNow;
 
                             if (p_Headers != null)
                             {
-                                foreach (var l_KVP in p_Headers)
+                                foreach (KeyValuePair<string, string> l_KVP in p_Headers)
                                     m_Client.Options.SetRequestHeader(l_KVP.Key, l_KVP.Value);
                             }
 
                             try
                             {
-                                await m_Client.ConnectAsync(new Uri(p_URI), m_CancellationToken.Token).ConfigureAwait(false);
+                                await m_Client.ConnectAsync(new Uri(p_URI), m_CancellationToken.Token)
+                                    .ConfigureAwait(false);
                             }
-                            catch (System.Exception)
+                            catch (Exception)
                             {
-
                             }
 
-                            if (m_Client != null && m_Client.State == System.Net.WebSockets.WebSocketState.Open)
+                            if (m_Client != null && m_Client.State == WebSocketState.Open)
                             {
                                 Client_OnOpen(this);
 
@@ -135,14 +142,17 @@ namespace CP_SDK.Network
                                 {
                                     var l_ReceiveArraySegment = new ArraySegment<byte>(m_ReceiveBuffer);
 
-                                    var l_Message = "";
-                                    while (m_Client.State == System.Net.WebSockets.WebSocketState.Open)
+                                    string l_Message = "";
+                                    while (m_Client.State == WebSocketState.Open)
                                     {
-                                        var l_Received = await m_Client.ReceiveAsync(l_ReceiveArraySegment, CancellationToken.None).ConfigureAwait(false);
+                                        WebSocketReceiveResult l_Received = await m_Client
+                                            .ReceiveAsync(l_ReceiveArraySegment, CancellationToken.None)
+                                            .ConfigureAwait(false);
 
-                                        if (l_Received.MessageType == System.Net.WebSockets.WebSocketMessageType.Text)
+                                        if (l_Received.MessageType == WebSocketMessageType.Text)
                                         {
-                                            l_Message += Encoding.UTF8.GetString(m_ReceiveBuffer, l_ReceiveArraySegment.Offset, l_Received.Count);
+                                            l_Message += Encoding.UTF8.GetString(
+                                                m_ReceiveBuffer, l_ReceiveArraySegment.Offset, l_Received.Count);
 
                                             if (l_Received.EndOfMessage)
                                             {
@@ -150,18 +160,20 @@ namespace CP_SDK.Network
                                                 l_Message = string.Empty;
                                             }
                                         }
-                                        else if (l_Received.MessageType == System.Net.WebSockets.WebSocketMessageType.Close)
+                                        else if (l_Received.MessageType == WebSocketMessageType.Close)
                                         {
-                                            Client_OnClose(this, l_Received.CloseStatus, l_Received.CloseStatusDescription);
+                                            Client_OnClose(this, l_Received.CloseStatus,
+                                                           l_Received.CloseStatusDescription);
                                             return;
                                         }
                                     }
                                 }
-                                catch (System.Exception l_Exception)
+                                catch (Exception l_Exception)
                                 {
                                     if (!m_Disconnecting)
                                     {
-                                        ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebSocketClient.Connect] An exception occurred in WebSocket while reading {m_URI}");
+                                        ChatPlexSDK.Logger.Error(
+                                            $"[CP_SDK.Network][WebSocketClient.Connect] An exception occurred in WebSocket while reading {m_URI}");
                                         ChatPlexSDK.Logger.Error(l_Exception);
                                     }
                                 }
@@ -175,11 +187,13 @@ namespace CP_SDK.Network
                         }
                         catch (TaskCanceledException)
                         {
-                            ChatPlexSDK.Logger.Info("[CP_SDK.Network][WebSocketClient.Connect] WebSocket client task was cancelled");
+                            ChatPlexSDK.Logger.Info(
+                                "[CP_SDK.Network][WebSocketClient.Connect] WebSocket client task was cancelled");
                         }
                         catch (Exception l_Exception)
                         {
-                            ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebSocketClient.Connect] An exception occurred in WebSocket while connecting to {m_URI}");
+                            ChatPlexSDK.Logger.Error(
+                                $"[CP_SDK.Network][WebSocketClient.Connect] An exception occurred in WebSocket while connecting to {m_URI}");
                             ChatPlexSDK.Logger.Error(l_Exception);
 
                             OnError?.Invoke();
@@ -191,6 +205,7 @@ namespace CP_SDK.Network
                 }
             }
         }
+
         /// <summary>
         /// Disconnect the client
         /// </summary>
@@ -215,7 +230,9 @@ namespace CP_SDK.Network
         {
             if (!IsConnected)
             {
-                ChatPlexSDK.Logger.Debug("[CP_SDK.Network][WebSocketClient.SendMessage] WebSocket not connected, can't send message! " + m_Client.State);
+                ChatPlexSDK.Logger.Debug(
+                    "[CP_SDK.Network][WebSocketClient.SendMessage] WebSocket not connected, can't send message! " +
+                    m_Client.State);
                 return;
             }
 
@@ -227,14 +244,16 @@ namespace CP_SDK.Network
                 ChatPlexSDK.Logger.Debug($"Sending {p_Message}");
 #endif
 
-                var l_Writen    = Encoding.UTF8.GetBytes(p_Message, 0, p_Message.Length, m_SendBuffer, 0);
-                var l_Segment   = new ArraySegment<byte>(m_SendBuffer, 0, l_Writen);
+                int l_Writen  = Encoding.UTF8.GetBytes(p_Message, 0, p_Message.Length, m_SendBuffer, 0);
+                var l_Segment = new ArraySegment<byte>(m_SendBuffer, 0, l_Writen);
 
-                await m_Client.SendAsync(l_Segment, System.Net.WebSockets.WebSocketMessageType.Text, true, m_CancellationToken.Token).ConfigureAwait(false);
+                await m_Client.SendAsync(l_Segment, WebSocketMessageType.Text, true, m_CancellationToken.Token)
+                    .ConfigureAwait(false);
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebSocketClient.SendMessage] An exception occurred while trying to send message to {m_URI}");
+                ChatPlexSDK.Logger.Error(
+                    $"[CP_SDK.Network][WebSocketClient.SendMessage] An exception occurred while trying to send message to {m_URI}");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
             finally
@@ -248,8 +267,10 @@ namespace CP_SDK.Network
 
         public async void TryHandleReconnect()
         {
-            var l_DiffTime = DateTime.UtcNow - m_StartTime;
-            ChatPlexSDK.Logger.Info($"Connection was closed after " + string.Format("{0:00}:{1:00}:{2:00}", l_DiffTime.Hours, l_DiffTime.Minutes, l_DiffTime.Seconds) + ".");
+            TimeSpan l_DiffTime = DateTime.UtcNow - m_StartTime;
+            ChatPlexSDK.Logger.Info("Connection was closed after " +
+                                    string.Format("{0:00}:{1:00}:{2:00}", l_DiffTime.Hours, l_DiffTime.Minutes,
+                                                  l_DiffTime.Seconds) + ".");
 
             if (!m_ReconnectLock.Wait(0))
                 return;
@@ -263,7 +284,8 @@ namespace CP_SDK.Network
 
             if (AutoReconnect && !m_CancellationToken.IsCancellationRequested && !m_Disconnecting)
             {
-                ChatPlexSDK.Logger.Info($"[CP_SDK.Network][WebSocketClient.TryHandleReconnect] Trying to reconnect to {m_URI} in {(int)TimeSpan.FromMilliseconds(ReconnectDelay).TotalSeconds} sec");
+                ChatPlexSDK.Logger.Info(
+                    $"[CP_SDK.Network][WebSocketClient.TryHandleReconnect] Trying to reconnect to {m_URI} in {(int)TimeSpan.FromMilliseconds(ReconnectDelay).TotalSeconds} sec");
 
                 try
                 {
@@ -279,7 +301,6 @@ namespace CP_SDK.Network
                 }
                 catch (TaskCanceledException)
                 {
-
                 }
             }
 
@@ -295,34 +316,43 @@ namespace CP_SDK.Network
         /// <param name="p_Sender">Event sender</param>
         private void Client_OnOpen(object p_Sender)
         {
-            ChatPlexSDK.Logger.Debug($"[CP_SDK.Network][WebSocketClient.Client_OnOpen] Connection to {m_URI} opened successfully!");
+            ChatPlexSDK.Logger.Debug(
+                $"[CP_SDK.Network][WebSocketClient.Client_OnOpen] Connection to {m_URI} opened successfully!");
             OnOpen?.Invoke();
         }
+
         /// <summary>
         /// On client closed
         /// </summary>
         /// <param name="p_Sender">Event sender</param>
-        private void Client_OnClose(object p_Sender, WebSocketCloseStatus? p_CloseStatus, string p_CloseStatusDescription)
+        private void Client_OnClose(
+            object                p_Sender,
+            WebSocketCloseStatus? p_CloseStatus,
+            string                p_CloseStatusDescription)
         {
-            ChatPlexSDK.Logger.Debug($"[CP_SDK.Network][WebSocketClient.Client_OnClose] WebSocket connection to {m_URI} was closed");
+            ChatPlexSDK.Logger.Debug(
+                $"[CP_SDK.Network][WebSocketClient.Client_OnClose] WebSocket connection to {m_URI} was closed");
             OnClose?.Invoke(p_CloseStatus, p_CloseStatusDescription);
 
             if (!m_Disconnecting)
                 TryHandleReconnect();
         }
+
         /// <summary>
         /// On error
         /// </summary>
         /// <param name="p_Sender">Event sender</param>
         private void Client_OnError(object p_Sender)
         {
-            ChatPlexSDK.Logger.Error($"[CP_SDK.Network][WebSocketClient.Client_OnError] An error occurred in WebSocket while connected to {m_URI}");
+            ChatPlexSDK.Logger.Error(
+                $"[CP_SDK.Network][WebSocketClient.Client_OnError] An error occurred in WebSocket while connected to {m_URI}");
 
             OnError?.Invoke();
 
             if (!m_Disconnecting)
                 TryHandleReconnect();
         }
+
         /// <summary>
         /// On message received
         /// </summary>
@@ -332,7 +362,8 @@ namespace CP_SDK.Network
         {
 #if DEBUG
             /// Only log this in debug builds, since it can potentially contain sensitive auth data
-            ChatPlexSDK.Logger.Debug($"[CP_SDK.Network][WebSocketClient.Client_OnMessageReceived] Message received from {m_URI}: {p_Message}");
+            ChatPlexSDK.Logger.Debug(
+                $"[CP_SDK.Network][WebSocketClient.Client_OnMessageReceived] Message received from {m_URI}: {p_Message}");
 #endif
             OnMessageReceived?.Invoke(p_Message);
         }

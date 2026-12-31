@@ -1,13 +1,14 @@
-﻿using CP_SDK.Chat.Interfaces;
-using CP_SDK.Chat.Models;
-using CP_SDK.Chat.SimpleJSON;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using static System.Net.WebRequestMethods;
+using CP_SDK.Animation;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Chat.Models;
+using CP_SDK.Chat.SimpleJSON;
+using CP_SDK.Network;
 
 namespace CP_SDK.Chat.Services.Twitch
 {
@@ -27,7 +28,8 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <summary>
         /// Resource cache
         /// </summary>
-        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } = new ConcurrentDictionary<string, ChatResourceData>();
+        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } =
+            new ConcurrentDictionary<string, ChatResourceData>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -41,30 +43,30 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <returns></returns>
         public async Task TryRequestResources(string p_ChannelID, string p_ChannelName, string p_AccessToken)
         {
-            var l_WebClient = new Network.WebClientUnity("https://api.twitch.tv/helix/", TimeSpan.FromSeconds(10), true);
+            var l_WebClient = new WebClientUnity("https://api.twitch.tv/helix/", TimeSpan.FromSeconds(10), true);
             l_WebClient.SetHeader("client-id",     TwitchService.TWITCH_CLIENT_ID);
             l_WebClient.SetHeader("Authorization", "Bearer " + p_AccessToken.Replace("oauth:", ""));
 
             bool l_IsGlobal = string.IsNullOrEmpty(p_ChannelID);
             try
             {
-                ChatPlexSDK.Logger.Debug($"Requesting Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : $" for channel {p_ChannelName}")}.");
+                ChatPlexSDK.Logger.Debug(
+                    $"Requesting Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : $" for channel {p_ChannelName}")}.");
 
-                var l_URL = "chat/badges/global";
+                string l_URL = "chat/badges/global";
                 if (!l_IsGlobal)
                     l_URL = $"chat/badges?broadcaster_id={p_ChannelID}";
 
-                var l_Completion = new TaskCompletionSource<Network.WebResponse>();
-                l_WebClient.GetAsync(l_URL, CancellationToken.None, (p_Response) =>
-                {
-                    l_Completion.SetResult(p_Response);
-                });
+                var l_Completion = new TaskCompletionSource<WebResponse>();
+                l_WebClient.GetAsync(l_URL, CancellationToken.None,
+                                     p_Response => { l_Completion.SetResult(p_Response); });
                 await l_Completion.Task;
-                var l_Response = l_Completion.Task?.Result;
+                WebResponse l_Response = l_Completion.Task?.Result;
 
                 if (l_Response == null || !l_Response.IsSuccessStatusCode)
                 {
-                    ChatPlexSDK.Logger.Error($"Unsuccessful status code when requesting Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}. {l_Response.ReasonPhrase}");
+                    ChatPlexSDK.Logger.Error(
+                        $"Unsuccessful status code when requesting Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}. {l_Response.ReasonPhrase}");
                     return;
                 }
 
@@ -75,45 +77,45 @@ namespace CP_SDK.Chat.Services.Twitch
                     return;
                 }
 
-                var l_Data = l_JSON["data"].AsArray;
+                JSONArray l_Data = l_JSON["data"].AsArray;
 
                 int l_Count = 0;
                 foreach (KeyValuePair<string, JSONNode> l_SetKVP in l_Data)
                 {
-                    var l_Set       = l_SetKVP.Value;
-                    var l_SetID     = l_Set["set_id"].Value;
-                    var l_Versions  = l_Set["versions"].AsArray;
+                    JSONNode  l_Set      = l_SetKVP.Value;
+                    string    l_SetID    = l_Set["set_id"].Value;
+                    JSONArray l_Versions = l_Set["versions"].AsArray;
 
                     foreach (KeyValuePair<string, JSONNode> l_VersionKVP in l_Versions)
                     {
-                        var l_Version   = l_VersionKVP.Value;
-                        var l_ID        = l_Version["id"].Value;
-                        var l_Picture   = l_Version["image_url_2x"].Value;
-                        var l_FinalName = $"{l_SetID}{l_ID}";
+                        JSONNode l_Version   = l_VersionKVP.Value;
+                        string   l_ID        = l_Version["id"].Value;
+                        string   l_Picture   = l_Version["image_url_2x"].Value;
+                        string   l_FinalName = $"{l_SetID}{l_ID}";
 
-                        var l_InternalID = l_IsGlobal ? l_FinalName : $"{p_ChannelID}_{l_FinalName}";
+                        string l_InternalID = l_IsGlobal ? l_FinalName : $"{p_ChannelID}_{l_FinalName}";
 
-                        Resources[l_InternalID] = new ChatResourceData()
+                        Resources[l_InternalID] = new ChatResourceData
                         {
-                            Uri         = l_Picture,
-                            Animation   = Animation.EAnimationType.NONE,
-                            Category    = EChatResourceCategory.Badge,
-                            Type        = l_IsGlobal ? "TwitchGlobalBadge" : "TwitchChannelBadge"
+                            Uri       = l_Picture,
+                            Animation = EAnimationType.NONE,
+                            Category  = EChatResourceCategory.Badge,
+                            Type      = l_IsGlobal ? "TwitchGlobalBadge" : "TwitchChannelBadge"
                         };
 
                         l_Count++;
                     }
                 }
 
-                ChatPlexSDK.Logger.Debug($"Success caching {l_Count} Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
+                ChatPlexSDK.Logger.Debug(
+                    $"Success caching {l_Count} Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"An error occurred while requesting Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
+                ChatPlexSDK.Logger.Error(
+                    $"An error occurred while requesting Twitch {(l_IsGlobal ? "global " : "")}badges{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
-
-            return;
         }
 
         ////////////////////////////////////////////////////////////////////////////

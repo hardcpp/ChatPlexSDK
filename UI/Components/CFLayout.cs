@@ -8,9 +8,6 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CFLayout : LayoutGroup
     {
-        public abstract RectTransform RTransform { get; }
-        public abstract LayoutElement LElement   { get; }
-
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
@@ -20,13 +17,16 @@ namespace CP_SDK.UI.Components
             Vertical
         }
 
-        public abstract EAxis   StartAxis               { get; set; }
-        public abstract bool    ChildForceExpandWidth   { get; set; }
-        public abstract bool    ChildForceExpandHeight  { get; set; }
-        public abstract bool    ExpandHorizontalSpacing { get; set; }
-        public abstract float   SpacingX                { get; set; }
-        public abstract float   SpacingY                { get; set; }
-        public abstract bool    InvertOrder             { get; set; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
+
+        public abstract EAxis StartAxis               { get; set; }
+        public abstract bool  ChildForceExpandWidth   { get; set; }
+        public abstract bool  ChildForceExpandHeight  { get; set; }
+        public abstract bool  ExpandHorizontalSpacing { get; set; }
+        public abstract float SpacingX                { get; set; }
+        public abstract float SpacingY                { get; set; }
+        public abstract bool  InvertOrder             { get; set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -42,6 +42,7 @@ namespace CP_SDK.UI.Components
             LElement.preferredWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set preferred height
         /// </summary>
@@ -49,8 +50,8 @@ namespace CP_SDK.UI.Components
         /// <returns></returns>
         public virtual CFLayout SetHeight(float p_Height)
         {
-            RTransform.sizeDelta        = new Vector2(RTransform.sizeDelta.x, p_Height);
-            LElement.preferredHeight    = p_Height;
+            RTransform.sizeDelta     = new Vector2(RTransform.sizeDelta.x, p_Height);
+            LElement.preferredHeight = p_Height;
             return this;
         }
 
@@ -67,6 +68,7 @@ namespace CP_SDK.UI.Components
             LElement.minWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set min height
         /// </summary>
@@ -91,6 +93,7 @@ namespace CP_SDK.UI.Components
             childAlignment = p_ChildAlign;
             return this;
         }
+
         /// <summary>
         /// Set spacing between elements
         /// </summary>

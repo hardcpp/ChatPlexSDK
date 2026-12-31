@@ -23,7 +23,8 @@ namespace CP_SDK.UI.Data
             if (m_Prefab)
                 return m_Prefab;
 
-            m_Prefab = new GameObject(typeof(t_ListCellType).Name + "ListCellPrefab", typeof(RectTransform), typeof(t_ListCellType)).GetComponent<t_ListCellType>();
+            m_Prefab = new GameObject(typeof(t_ListCellType).Name + "ListCellPrefab", typeof(RectTransform),
+                                      typeof(t_ListCellType)).GetComponent<t_ListCellType>();
             GameObject.DontDestroyOnLoad(m_Prefab.gameObject);
             m_Prefab.gameObject.SetActive(false);
 

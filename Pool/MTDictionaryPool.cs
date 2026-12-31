@@ -7,6 +7,5 @@ namespace CP_SDK.Pool
     /// </summary>
     public class MTDictionaryPool<TKey, TValue> : MTCollectionPool<Dictionary<TKey, TValue>, KeyValuePair<TKey, TValue>>
     {
-
     }
 }

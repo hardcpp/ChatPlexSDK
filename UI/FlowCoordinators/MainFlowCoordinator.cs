@@ -1,53 +1,28 @@
-﻿namespace CP_SDK.UI.FlowCoordinators
+﻿using CP_SDK.UI.Views;
+
+namespace CP_SDK.UI.FlowCoordinators
 {
     /// <summary>
     /// UI flow coordinator
     /// </summary>
     public sealed class MainFlowCoordinator : FlowCoordinator<MainFlowCoordinator>
     {
-        public override string Title => $"{(!string.IsNullOrEmpty(m_TitleOverride) ? m_TitleOverride : ChatPlexSDK.ProductName)} V{ChatPlexSDK.ProductVersion}";
-
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private static string m_TitleOverride = null;
+        private static string m_TitleOverride;
 
-        private Views.MainLeftView  m_MainLeftView  = null;
-        private Views.MainMainView  m_MainMainView  = null;
-        private Views.MainRightView m_MainRightView = null;
+        private MainLeftView  m_MainLeftView;
+        private MainMainView  m_MainMainView;
+        private MainRightView m_MainRightView;
 
-        private Views.SettingsLeftView  m_SettingsLeftView  = null;
-        private Views.SettingsMainView  m_SettingsMainView  = null;
-        private Views.SettingsRightView m_SettingsRightView = null;
+        private SettingsLeftView  m_SettingsLeftView;
+        private SettingsMainView  m_SettingsMainView;
+        private SettingsRightView m_SettingsRightView;
 
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
+        public override string Title
+            => $"{(!string.IsNullOrEmpty(m_TitleOverride) ? m_TitleOverride : ChatPlexSDK.ProductName)} V{ChatPlexSDK.ProductVersion}";
 
-        /// <summary>
-        /// Override the title
-        /// </summary>
-        /// <param name="p_Override">New override</param>
-        internal static void OverrideTitle(string p_Override)
-        {
-            m_TitleOverride = p_Override;
-        }
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        /// <summary>
-        /// Init
-        /// </summary>
-        public override void Init()
-        {
-            m_MainLeftView   = UISystem.CreateViewController<Views.MainLeftView>();
-            m_MainMainView   = UISystem.CreateViewController<Views.MainMainView>();
-            m_MainRightView  = UISystem.CreateViewController<Views.MainRightView>();
-
-            m_SettingsLeftView  = UISystem.CreateViewController<Views.SettingsLeftView>();
-            m_SettingsMainView  = UISystem.CreateViewController<Views.SettingsMainView>();
-            m_SettingsRightView = UISystem.CreateViewController<Views.SettingsRightView>();
-        }
         /// <summary>
         /// Stop
         /// </summary>
@@ -66,17 +41,44 @@
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
+        /// Override the title
+        /// </summary>
+        /// <param name="p_Override">New override</param>
+        internal static void OverrideTitle(string p_Override) => m_TitleOverride = p_Override;
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// Init
+        /// </summary>
+        public override void Init()
+        {
+            m_MainLeftView  = UISystem.CreateViewController<MainLeftView>();
+            m_MainMainView  = UISystem.CreateViewController<MainMainView>();
+            m_MainRightView = UISystem.CreateViewController<MainRightView>();
+
+            m_SettingsLeftView  = UISystem.CreateViewController<SettingsLeftView>();
+            m_SettingsMainView  = UISystem.CreateViewController<SettingsMainView>();
+            m_SettingsRightView = UISystem.CreateViewController<SettingsRightView>();
+        }
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
         /// Get initial views controller
         /// </summary>
         /// <returns>(Middle, Left, Right)</returns>
-        protected override sealed (IViewController, IViewController, IViewController) GetInitialViewsController()
+        protected override (IViewController, IViewController, IViewController) GetInitialViewsController()
             => (m_MainMainView, m_MainLeftView, m_MainRightView);
+
         /// <summary>
         /// On back button pressed
         /// </summary>
         /// <param name="p_MainViewController">Current main view controller</param>
         /// <returns>True if the event is catched, false if we should dismiss the flow coordinator</returns>
-        public override sealed bool OnBackButtonPressed(IViewController p_MainViewController)
+        public override bool OnBackButtonPressed(IViewController p_MainViewController)
         {
             if (p_MainViewController != m_MainMainView)
             {
@@ -95,6 +97,7 @@
         /// </summary>
         public void SwitchToMainView()
             => ChangeViewControllers(m_MainMainView, m_MainLeftView, m_MainRightView);
+
         /// <summary>
         /// Switch to settings view
         /// </summary>
