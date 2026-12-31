@@ -1,6 +1,6 @@
-﻿using Newtonsoft.Json;
+﻿using System.Text;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System.Text;
 
 namespace CP_SDK.Network
 {
@@ -13,6 +13,7 @@ namespace CP_SDK.Network
         /// Content
         /// </summary>
         public byte[] Bytes;
+
         /// <summary>
         /// Content type
         /// </summary>
@@ -28,8 +29,8 @@ namespace CP_SDK.Network
         /// <param name="p_Type">Content</param>
         private WebContent(byte[] p_Bytes, string p_Type)
         {
-            Bytes   = p_Bytes;
-            Type    = p_Type;
+            Bytes = p_Bytes;
+            Type  = p_Type;
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -41,7 +42,8 @@ namespace CP_SDK.Network
         /// <param name="p_Content">Json content</param>
         /// <returns></returns>
         public static WebContent FromJson(string p_Content)
-            => new WebContent(Encoding.UTF8.GetBytes(p_Content), $"application/json; charset=utf-8");
+            => new WebContent(Encoding.UTF8.GetBytes(p_Content), "application/json; charset=utf-8");
+
         /// <summary>
         /// Constructor from Json
         /// </summary>
@@ -49,7 +51,10 @@ namespace CP_SDK.Network
         /// <param name="p_Indent">Should indent?</param>
         /// <returns></returns>
         public static WebContent FromJson(JObject p_Content, bool p_Indent = false)
-            => new WebContent(Encoding.UTF8.GetBytes(p_Content.ToString(p_Indent ? Formatting.Indented : Formatting.None)), $"application/json; charset=utf-8");
+            => new WebContent(
+                Encoding.UTF8.GetBytes(p_Content.ToString(p_Indent ? Formatting.Indented : Formatting.None)),
+                "application/json; charset=utf-8");
+
         /// <summary>
         /// Constructor from Json
         /// </summary>
@@ -57,6 +62,9 @@ namespace CP_SDK.Network
         /// <param name="p_Indent">Should indent?</param>
         /// <returns></returns>
         public static WebContent FromJson(object p_Content, bool p_Indent = false)
-            => new WebContent(Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(p_Content, p_Indent ? Formatting.Indented : Formatting.None)), $"application/json; charset=utf-8");
+            => new WebContent(
+                Encoding.UTF8.GetBytes(
+                    JsonConvert.SerializeObject(p_Content, p_Indent ? Formatting.Indented : Formatting.None)),
+                "application/json; charset=utf-8");
     }
 }

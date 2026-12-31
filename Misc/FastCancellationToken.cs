@@ -5,7 +5,7 @@
     /// </summary>
     public class FastCancellationToken
     {
-        public int Serial { get; private set; } = 0;
+        public int Serial { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -15,6 +15,7 @@
         /// </summary>
         public void Cancel()
             => Serial++;
+
         /// <summary>
         /// Compare serial
         /// </summary>

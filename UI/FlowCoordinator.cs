@@ -1,5 +1,4 @@
-﻿using CP_SDK.UI.Views;
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace CP_SDK.UI
 {
@@ -13,7 +12,7 @@ namespace CP_SDK.UI
         /// <summary>
         /// Singleton
         /// </summary>
-        private static t_Base m_Instance = null;
+        private static t_Base m_Instance;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -26,12 +25,14 @@ namespace CP_SDK.UI
         {
             if (!m_Instance)
             {
-                m_Instance = new GameObject($"[CP_SDK.UI.FlowCoordinator<{typeof(t_Base).FullName}>]", typeof(t_Base)).GetComponent<t_Base>();
-                GameObject.DontDestroyOnLoad(m_Instance.gameObject);
+                m_Instance = new GameObject($"[CP_SDK.UI.FlowCoordinator<{typeof(t_Base).FullName}>]", typeof(t_Base))
+                    .GetComponent<t_Base>();
+                DontDestroyOnLoad(m_Instance.gameObject);
             }
 
             return m_Instance;
         }
+
         /// <summary>
         /// Destroy
         /// </summary>
@@ -40,7 +41,7 @@ namespace CP_SDK.UI
             if (!m_Instance)
                 return;
 
-            GameObject.Destroy(m_Instance.gameObject);
+            Destroy(m_Instance.gameObject);
             m_Instance = null;
         }
     }

@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 
 namespace CP_SDK.UI
 {
@@ -7,19 +8,18 @@ namespace CP_SDK.UI
     /// </summary>
     public abstract class IFlowCoordinator : MonoBehaviour
     {
-        private bool                m_FirstActivation       = true;
-        private IFlowCoordinator    m_BackupFlowCoordinator = null;
-        private IViewController     m_LeftViewController    = null;
-        private IViewController     m_MainViewController    = null;
-        private IViewController     m_RightViewController   = null;
+        private IFlowCoordinator m_BackupFlowCoordinator;
+        private bool             m_FirstActivation = true;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public abstract string Title                { get; }
-        public IViewController LeftViewController   => m_LeftViewController;
-        public IViewController MainViewController   => m_MainViewController;
-        public IViewController RightViewController  => m_RightViewController;
+        public abstract string          Title              { get; }
+        public          IViewController LeftViewController { get; private set; }
+
+        public IViewController MainViewController { get; private set; }
+
+        public IViewController RightViewController { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -27,23 +27,21 @@ namespace CP_SDK.UI
         /// <summary>
         /// Activate
         /// </summary>
-        public void __Activate()
-        {
-            ChangeViewControllers(m_MainViewController, m_LeftViewController, m_RightViewController);
-        }
+        public void __Activate() => ChangeViewControllers(MainViewController, LeftViewController, RightViewController);
+
         /// <summary>
         /// Deactivate
         /// </summary>
         public void __Deactivate()
         {
-            if (m_LeftViewController && m_LeftViewController.CurrentScreen)
-                m_LeftViewController.CurrentScreen.SetViewController(null);
+            if (LeftViewController && LeftViewController.CurrentScreen)
+                LeftViewController.CurrentScreen.SetViewController(null);
 
-            if (m_MainViewController && m_MainViewController.CurrentScreen)
-                m_MainViewController.CurrentScreen.SetViewController(null);
+            if (MainViewController && MainViewController.CurrentScreen)
+                MainViewController.CurrentScreen.SetViewController(null);
 
-            if (m_RightViewController && m_RightViewController.CurrentScreen)
-                m_RightViewController.CurrentScreen.SetViewController(null);
+            if (RightViewController && RightViewController.CurrentScreen)
+                RightViewController.CurrentScreen.SetViewController(null);
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -52,7 +50,9 @@ namespace CP_SDK.UI
         /// <summary>
         /// Init
         /// </summary>
-        public virtual void Init() { }
+        public virtual void Init()
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -73,20 +73,24 @@ namespace CP_SDK.UI
 
             if (m_FirstActivation)
             {
-                try { Init(); }
-                catch (System.Exception l_Exception)
+                try
                 {
-                    ChatPlexSDK.Logger.Error($"[CP_SDK.UI][IFlowCoordinator.Present] Error:");
+                    Init();
+                }
+                catch (Exception l_Exception)
+                {
+                    ChatPlexSDK.Logger.Error("[CP_SDK.UI][IFlowCoordinator.Present] Error:");
                     ChatPlexSDK.Logger.Error(l_Exception);
                 }
 
-                var l_Initial = GetInitialViewsController();
+                (IViewController, IViewController, IViewController) l_Initial = GetInitialViewsController();
                 ChangeViewControllers(l_Initial.Item1, l_Initial.Item2, l_Initial.Item3);
                 m_FirstActivation = false;
             }
             else
-                ChangeViewControllers(m_MainViewController, m_LeftViewController, m_RightViewController);
+                ChangeViewControllers(MainViewController, LeftViewController, RightViewController);
         }
+
         /// <summary>
         /// Dismiss this FlowCoordinator
         /// </summary>
@@ -110,6 +114,7 @@ namespace CP_SDK.UI
         /// </summary>
         /// <returns>(Main, Left, Right)</returns>
         protected abstract (IViewController, IViewController, IViewController) GetInitialViewsController();
+
         /// <summary>
         /// On back button pressed
         /// </summary>
@@ -126,7 +131,10 @@ namespace CP_SDK.UI
         /// <param name="p_MainViewController">New main view controller</param>
         /// <param name="p_LeftViewController">New left view controller</param>
         /// <param name="p_RightViewController">New right view controller</param>
-        public void ChangeViewControllers(IViewController p_MainViewController, IViewController p_LeftViewController = null, IViewController p_RightViewController = null)
+        public void ChangeViewControllers(
+            IViewController p_MainViewController,
+            IViewController p_LeftViewController  = null,
+            IViewController p_RightViewController = null)
         {
             if (ScreenSystem.Instance.CurrentFlowCoordinator != this)
                 return;
@@ -135,6 +143,7 @@ namespace CP_SDK.UI
             SetMainViewController(p_MainViewController);
             SetRightViewController(p_RightViewController);
         }
+
         /// <summary>
         /// Set left view controller
         /// </summary>
@@ -144,14 +153,18 @@ namespace CP_SDK.UI
             if (ScreenSystem.Instance.CurrentFlowCoordinator != this)
                 return;
 
-            m_LeftViewController = p_ViewController;
-            try { ScreenSystem.Instance.LeftScreen.SetViewController(p_ViewController); }
-            catch (System.Exception l_Exception)
+            LeftViewController = p_ViewController;
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI][IFlowCoordinator.SetLeftViewController] Error:");
+                ScreenSystem.Instance.LeftScreen.SetViewController(p_ViewController);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI][IFlowCoordinator.SetLeftViewController] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// Set main view controller
         /// </summary>
@@ -161,14 +174,18 @@ namespace CP_SDK.UI
             if (ScreenSystem.Instance.CurrentFlowCoordinator != this)
                 return;
 
-            m_MainViewController = p_ViewController;
-            try { ScreenSystem.Instance.MainScreen.SetViewController(p_ViewController); }
-            catch (System.Exception l_Exception)
+            MainViewController = p_ViewController;
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI][IFlowCoordinator.SetMainViewController] Error:");
+                ScreenSystem.Instance.MainScreen.SetViewController(p_ViewController);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI][IFlowCoordinator.SetMainViewController] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// Set left view controller
         /// </summary>
@@ -178,11 +195,14 @@ namespace CP_SDK.UI
             if (ScreenSystem.Instance.CurrentFlowCoordinator != this)
                 return;
 
-            m_RightViewController = p_ViewController;
-            try { ScreenSystem.Instance.RightScreen.SetViewController(p_ViewController); }
-            catch (System.Exception l_Exception)
+            RightViewController = p_ViewController;
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI][IFlowCoordinator.SetRightViewController] Error:");
+                ScreenSystem.Instance.RightScreen.SetViewController(p_ViewController);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI][IFlowCoordinator.SetRightViewController] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }

@@ -1,10 +1,10 @@
-﻿using CP_SDK.Network;
-using CP_SDK.Unity;
-using Newtonsoft.Json.Linq;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading;
+using CP_SDK.Network;
+using CP_SDK.Unity;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 
 namespace CP_SDK
@@ -29,30 +29,29 @@ namespace CP_SDK
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private static bool                     m_ThreadCondition = true;
-        private static Thread                   m_Thread;
-        private static EState                   m_State = EState.Disconnected;
-        private static WebClientCore            m_WebClientCore;
-        private static JsonRPCClient            m_JsonRPCClient;
-        private static string                   m_LinkRequestID;
-        private static string                   m_LinkCode;
-        private static string                   m_LastError;
-        private static string                   m_ActiveSubscription;
-        private static string[]                 m_UnlockedFeatures;
-        private static ConcurrentQueue<Action>  m_OnTokenReadyQueue = new ConcurrentQueue<Action>();
-        private static string                   m_DeviceName;
+        private static          bool                    m_ThreadCondition = true;
+        private static          Thread                  m_Thread;
+        private static          WebClientCore           m_WebClientCore;
+        private static          JsonRPCClient           m_JsonRPCClient;
+        private static          string                  m_LinkRequestID;
+        private static          string                  m_ActiveSubscription;
+        private static readonly ConcurrentQueue<Action> m_OnTokenReadyQueue = new ConcurrentQueue<Action>();
+        private static          string                  m_DeviceName;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public static EState    State               => m_State;
-        public static string    Token               => ChatPlexServiceConfig.Instance.Token;
-        public static string    LinkCode            => m_LinkCode;
-        public static string    LastError           => m_LastError;
-        public static string    ActiveSubscription  => m_State == EState.Connected ? m_ActiveSubscription : string.Empty;
-        public static string[]  UnlockedFeatures    => m_UnlockedFeatures;
+        public static EState State { get; private set; } = EState.Disconnected;
 
-        public static event Action<EState, EState>  StateChanged;
+        public static string Token    => ChatPlexServiceConfig.Instance.Token;
+        public static string LinkCode { get; private set; }
+
+        public static string LastError { get; private set; }
+
+        public static string   ActiveSubscription => State == EState.Connected ? m_ActiveSubscription : string.Empty;
+        public static string[] UnlockedFeatures   { get; private set; }
+
+        public static event Action<EState, EState> StateChanged;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -65,12 +64,13 @@ namespace CP_SDK
             m_WebClientCore = new WebClientCore("https://api.chatplex.org/", TimeSpan.FromSeconds(10), false, true);
             m_JsonRPCClient = new JsonRPCClient(m_WebClientCore);
 
-            m_Thread = new Thread(ThreadRunner);
+            m_Thread              = new Thread(ThreadRunner);
             m_Thread.IsBackground = true;
             m_Thread.Start();
 
             m_DeviceName = SystemInfo.deviceName;
         }
+
         /// <summary>
         /// Release the service
         /// </summary>
@@ -89,7 +89,7 @@ namespace CP_SDK
         /// <param name="action">Callback to be caled</param>
         public static void OnTokenReady(Action action)
         {
-            if (m_State == EState.Connected)
+            if (State == EState.Connected)
                 action();
             else
                 m_OnTokenReadyQueue.Enqueue(action);
@@ -103,28 +103,28 @@ namespace CP_SDK
         /// </summary>
         internal static void StartLinking()
         {
-            if (m_State != EState.Disconnected)
+            if (State != EState.Disconnected)
                 return;
 
             ChangeState(EState.LinkRequest);
         }
+
         /// <summary>
         /// Stop linking procedure
         /// </summary>
         internal static void StopLinking()
         {
-            if (m_State != EState.LinkRequest && m_State != EState.LinkWait)
+            if (State != EState.LinkRequest && State != EState.LinkWait)
                 return;
 
             ChangeState(EState.Disconnected);
         }
+
         /// <summary>
         /// Refresh the session
         /// </summary>
-        internal static void Refresh()
-        {
-            ChangeState(EState.Disconnected);
-        }
+        internal static void Refresh() => ChangeState(EState.Disconnected);
+
         /// <summary>
         /// Disconnect and erase the saved connected application token
         /// </summary>
@@ -145,17 +145,18 @@ namespace CP_SDK
         /// <param name="newState"></param>
         private static void ChangeState(EState newState)
         {
-            var l_OldState = m_State;
-            m_State = newState;
+            EState l_OldState = State;
+            State = newState;
 
             MTThreadInvoker.EnqueueOnThread(() => StateChanged?.Invoke(l_OldState, newState));
         }
+
         /// <summary>
         /// Fire on token ready actions
         /// </summary>
         private static void FireOnTokenReady()
         {
-            while (m_OnTokenReadyQueue.TryDequeue(out var l_Action))
+            while (m_OnTokenReadyQueue.TryDequeue(out Action l_Action))
             {
                 try
                 {
@@ -178,33 +179,28 @@ namespace CP_SDK
         private static void ThreadRunner()
         {
             Thread.Sleep(2000);
-            
+
             while (m_ThreadCondition)
             {
                 try
                 {
-                    if (m_State == EState.Disconnected && !string.IsNullOrEmpty(ChatPlexServiceConfig.Instance.Token))
+                    if (State == EState.Disconnected && !string.IsNullOrEmpty(ChatPlexServiceConfig.Instance.Token))
                     {
                         m_WebClientCore.RemoveHeader("Authorization");
 
                         ChangeState(EState.Connecting);
 
-                        var l_Result = m_JsonRPCClient.Request(
+                        JsonRPCResult l_Result = m_JsonRPCClient.Request(
                             "Account_AuthByConnectedApplicationToken",
-                            new JObject()
-                            {
-                                ["ConnectedApplicationToken"] = ChatPlexServiceConfig.Instance.Token
-                            }
+                            new JObject { ["ConnectedApplicationToken"] = ChatPlexServiceConfig.Instance.Token }
                         );
-                        
+
                         if (IsRPCSuccess(l_Result))
-                        {
                             OnAuthed(l_Result);
-                        }
                         else
                         {
                             if (l_Result.Result != null && l_Result.Result.ContainsKey("Result") &&
-                                l_Result.Result["Result"].Value<bool>() == false)
+                                !l_Result.Result["Result"].Value<bool>())
                             {
                                 ChatPlexServiceConfig.Instance.Token = string.Empty;
                                 ChatPlexServiceConfig.Instance.Save();
@@ -214,13 +210,12 @@ namespace CP_SDK
                             else
                                 OnError(l_Result);
                         }
-                        
                     }
-                    else if (m_State == EState.LinkRequest)
+                    else if (State == EState.LinkRequest)
                     {
-                        var l_Result = m_JsonRPCClient.Request(
+                        JsonRPCResult l_Result = m_JsonRPCClient.Request(
                             "ConnectedApplication_CreateLinkRequest",
-                            new JObject()
+                            new JObject
                             {
                                 ["ApplicationIdentifier"] = ChatPlexSDK.ProductName,
                                 ["ApplicationDeviceName"] = m_DeviceName
@@ -230,21 +225,18 @@ namespace CP_SDK
                         if (IsRPCSuccess(l_Result))
                         {
                             m_LinkRequestID = l_Result.Result["RequestID"].Value<string>();
-                            m_LinkCode = l_Result.Result["Code"].Value<string>();
+                            LinkCode        = l_Result.Result["Code"].Value<string>();
 
                             ChangeState(EState.LinkWait);
                         }
                         else
                             OnError(l_Result);
                     }
-                    else if (m_State == EState.LinkWait)
+                    else if (State == EState.LinkWait)
                     {
-                        var l_Result = m_JsonRPCClient.Request(
+                        JsonRPCResult l_Result = m_JsonRPCClient.Request(
                             "ConnectedApplication_GetLinkRequestStatus",
-                            new JObject()
-                            {
-                                ["RequestID"] = m_LinkRequestID,
-                            }
+                            new JObject { ["RequestID"] = m_LinkRequestID }
                         );
 
                         if (IsRPCSuccess(l_Result))
@@ -260,14 +252,13 @@ namespace CP_SDK
                         else
                             OnError(l_Result);
                     }
-
                 }
                 catch (Exception exception)
                 {
                     ChatPlexSDK.Logger.Error(exception);
                 }
-                
-                if (m_State == EState.LinkWait)
+
+                if (State == EState.LinkWait)
                     Thread.Sleep(1500);
                 else
                     Thread.Sleep(100);
@@ -282,10 +273,9 @@ namespace CP_SDK
         /// </summary>
         /// <param name="rpcResult">Result of the RPC command</param>
         /// <returns>True if success</returns>
-        private static bool IsRPCSuccess(JsonRPCResult rpcResult)
-        {
-            return rpcResult.Result != null && rpcResult.Result.ContainsKey("Result") && rpcResult.Result["Result"]?.Value<bool>() == true;
-        }
+        private static bool IsRPCSuccess(JsonRPCResult rpcResult) => rpcResult.Result != null               &&
+                                                                     rpcResult.Result.ContainsKey("Result") &&
+                                                                     rpcResult.Result["Result"]?.Value<bool>() == true;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -296,25 +286,27 @@ namespace CP_SDK
         /// <param name="rpcResult">Result of the RPC command</param>
         private static void OnAuthed(JsonRPCResult rpcResult)
         {
-            m_ActiveSubscription    = rpcResult.Result["ActiveSubscription"]?.Value<string>() ?? string.Empty;
-            m_UnlockedFeatures      = (rpcResult.Result["UnlockedFeatures"] as JArray)?.Values<string>()?.ToArray();
+            m_ActiveSubscription = rpcResult.Result["ActiveSubscription"]?.Value<string>() ?? string.Empty;
+            UnlockedFeatures     = (rpcResult.Result["UnlockedFeatures"] as JArray)?.Values<string>()?.ToArray();
 
-            m_WebClientCore.SetHeader("Authorization", $"ConnectedApplicationToken {ChatPlexServiceConfig.Instance.Token}");
+            m_WebClientCore.SetHeader("Authorization",
+                                      $"ConnectedApplicationToken {ChatPlexServiceConfig.Instance.Token}");
 
             ChangeState(EState.Connected);
             FireOnTokenReady();
         }
+
         /// <summary>
         /// On error received
         /// </summary>
         /// <param name="rpcResult">Result of the RPC command</param>
         private static void OnError(JsonRPCResult rpcResult)
         {
-            var l_Error = "Unknow server error!" + rpcResult?.RawResponse?.BodyString;
+            string l_Error = "Unknow server error!" + rpcResult?.RawResponse?.BodyString;
             if (rpcResult.Result != null && rpcResult.Result.ContainsKey("Error"))
                 l_Error = rpcResult.Result["Error"]?.Value<string>();
 
-            m_LastError = l_Error;
+            LastError = l_Error;
             ChangeState(EState.Error);
         }
     }

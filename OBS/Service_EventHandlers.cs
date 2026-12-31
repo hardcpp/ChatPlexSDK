@@ -1,6 +1,6 @@
-﻿using CP_SDK.OBS.Models;
+﻿using System.Linq;
+using CP_SDK.OBS.Models;
 using Newtonsoft.Json.Linq;
-using System.Linq;
 
 namespace CP_SDK.OBS
 {
@@ -15,8 +15,8 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleEvent_RecordStateChanged(JObject p_JObject)
         {
-            var l_OldValue = IsRecording;
-            var l_NewState = p_JObject["outputActive"]?.Value<bool>() ?? false;
+            bool l_OldValue = IsRecording;
+            bool l_NewState = p_JObject["outputActive"]?.Value<bool>() ?? false;
 
             if (l_OldValue != l_NewState)
             {
@@ -36,13 +36,14 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleEvent_CurrentPreviewSceneChanged(JObject p_JObject)
         {
-            var l_NewActiveSceneUUID = p_JObject["sceneUuid"]?.Value<string>() ?? null;
+            string l_NewActiveSceneUUID = p_JObject["sceneUuid"]?.Value<string>() ?? null;
 
             DeserializeScene(l_NewActiveSceneUUID, p_JObject);
 
-            if ((ActivePreviewScene == null || ActivePreviewScene.sceneUuid != l_NewActiveSceneUUID) && m_Scenes.TryGetValue(l_NewActiveSceneUUID, out var l_Scene))
+            if ((ActivePreviewScene == null || ActivePreviewScene.sceneUuid != l_NewActiveSceneUUID) &&
+                Scenes.TryGetValue(l_NewActiveSceneUUID, out Scene l_Scene))
             {
-                var l_OldScene = ActivePreviewScene;
+                Scene l_OldScene = ActivePreviewScene;
                 ActivePreviewScene = l_Scene;
 
                 OnActivePreviewSceneChanged?.Invoke(l_OldScene, l_Scene);
@@ -58,13 +59,14 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleEvent_CurrentProgramSceneChanged(JObject p_JObject)
         {
-            var l_NewActiveSceneUUID = p_JObject["sceneUuid"]?.Value<string>() ?? null;
+            string l_NewActiveSceneUUID = p_JObject["sceneUuid"]?.Value<string>() ?? null;
 
             DeserializeScene(l_NewActiveSceneUUID, p_JObject);
 
-            if ((ActiveProgramScene == null || ActiveProgramScene.sceneName != l_NewActiveSceneUUID) && m_Scenes.TryGetValue(l_NewActiveSceneUUID, out var l_Scene))
+            if ((ActiveProgramScene == null || ActiveProgramScene.sceneName != l_NewActiveSceneUUID) &&
+                Scenes.TryGetValue(l_NewActiveSceneUUID, out Scene l_Scene))
             {
-                var l_OldScene = ActiveProgramScene;
+                Scene l_OldScene = ActiveProgramScene;
                 ActiveProgramScene = l_Scene;
 
                 OnActiveProgramSceneChanged?.Invoke(l_OldScene, l_Scene);
@@ -80,16 +82,16 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleEvent_SceneItemEnableStateChanged(JObject p_JObject)
         {
-            var l_SceneUUID     = p_JObject["sceneUuid"]?.Value<string>() ?? null;
-            var l_SceneName     = p_JObject["sceneName"]?.Value<string>() ?? null;
-            var l_SceneItemID   = p_JObject["sceneItemId"]?.Value<int>() ?? -1;
-            var l_SourceItem    = null as SceneItem;
+            string l_SceneUUID   = p_JObject["sceneUuid"]?.Value<string>() ?? null;
+            string l_SceneName   = p_JObject["sceneName"]?.Value<string>() ?? null;
+            int    l_SceneItemID = p_JObject["sceneItemId"]?.Value<int>()  ?? -1;
+            var    l_SourceItem  = null as SceneItem;
 
-            if (!m_Scenes.TryGetValue(l_SceneUUID, out var l_Scene))
+            if (!Scenes.TryGetValue(l_SceneUUID, out Scene l_Scene))
             {
-                foreach (var l_CurrentScene in m_Scenes.Values)
+                foreach (Scene l_CurrentScene in Scenes.Values)
                 {
-                    var l_Group = l_CurrentScene.GetSourceItemByName(l_SceneName);
+                    SceneItem l_Group = l_CurrentScene.GetSourceItemByName(l_SceneName);
                     if (l_Group == null || l_Group.SubItems == null || l_Group.SubItems.Count == 0)
                         continue;
 
@@ -108,7 +110,8 @@ namespace CP_SDK.OBS
             }
             else
             {
-                ChatPlexSDK.Logger.Error("[CP_SDK.OBS][Service.Update_SceneItemVisibilityChanged] Source \"" + l_SceneItemID.ToString() + "\" is missing, refreshing all scenes");
+                ChatPlexSDK.Logger.Error("[CP_SDK.OBS][Service.Update_SceneItemVisibilityChanged] Source \"" +
+                                         l_SceneItemID + "\" is missing, refreshing all scenes");
                 RefreshSceneList();
             }
         }
@@ -122,8 +125,8 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleEvent_StreamStateChanged(JObject p_JObject)
         {
-            var l_OldValue = IsStreaming;
-            var l_NewState = p_JObject["outputActive"]?.Value<bool>() ?? false;
+            bool l_OldValue = IsStreaming;
+            bool l_NewState = p_JObject["outputActive"]?.Value<bool>() ?? false;
 
             if (l_OldValue != l_NewState)
             {
@@ -141,11 +144,11 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleEvent_StudioModeStateChanged(JObject p_JObject)
         {
-            var l_OldValue = IsInStudioMode;
-            var l_NewState = p_JObject["studioModeEnabled"]?.Value<bool>() ?? false;
+            bool l_OldValue = IsInStudioMode;
+            bool l_NewState = p_JObject["studioModeEnabled"]?.Value<bool>() ?? false;
 
-            ActivePreviewScene  = ActiveProgramScene;
-            IsInStudioMode      = l_NewState;
+            ActivePreviewScene = ActiveProgramScene;
+            IsInStudioMode     = l_NewState;
             OnStudioModeChanged?.Invoke(l_NewState, ActivePreviewScene);
         }
     }

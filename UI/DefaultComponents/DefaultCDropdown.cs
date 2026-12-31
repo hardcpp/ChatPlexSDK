@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using CP_SDK.UI.Components;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,24 +10,24 @@ namespace CP_SDK.UI.DefaultComponents
     /// <summary>
     /// Default CDropdown component
     /// </summary>
-    public class DefaultCDropdown : Components.CDropdown
+    public class DefaultCDropdown : CDropdown
     {
-        private RectTransform               m_RTransform;
-        private LayoutElement               m_LElement;
-        private Image                       m_BG;
-        private Components.CIconButton      m_Icon;
-        private Components.CText            m_ValueText;
-        private Button                      m_Button;
-        private int                         m_Value         = -1;
-        private List<string>                m_Options       = new List<string>();
+        private readonly List<string>  m_Options = new List<string>();
+        private          Image         m_BG;
+        private          Button        m_Button;
+        private          CIconButton   m_Icon;
+        private          LayoutElement m_LElement;
+        private          RectTransform m_RTransform;
+        private          int           m_Value = -1;
+        private          CText         m_ValueText;
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        public override RectTransform RTransform => m_RTransform;
+        public override LayoutElement LElement   => m_LElement;
 
         private event Action<int, string> m_OnValueChangeEvent;
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        public override RectTransform           RTransform  => m_RTransform;
-        public override LayoutElement           LElement    => m_LElement;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -40,61 +42,62 @@ namespace CP_SDK.UI.DefaultComponents
 
             gameObject.layer = UISystem.UILayer;
 
-            m_RTransform = transform as RectTransform;
+            m_RTransform           = transform as RectTransform;
             m_RTransform.sizeDelta = new Vector2(60f, 5.5f);
 
-            m_LElement = gameObject.AddComponent<LayoutElement>();
-            m_LElement.minWidth         = 40f;
-            m_LElement.minHeight        = 5f;
-            m_LElement.preferredHeight  = 5f;
-            m_LElement.flexibleWidth    = 150f;
+            m_LElement                 = gameObject.AddComponent<LayoutElement>();
+            m_LElement.minWidth        = 40f;
+            m_LElement.minHeight       = 5f;
+            m_LElement.preferredHeight = 5f;
+            m_LElement.flexibleWidth   = 150f;
 
-            m_BG = new GameObject("BG", UISystem.Override_UnityComponent_Image).GetComponent(UISystem.Override_UnityComponent_Image) as Image;
+            m_BG = new GameObject("BG", UISystem.Override_UnityComponent_Image).GetComponent(
+                UISystem.Override_UnityComponent_Image) as Image;
             m_BG.gameObject.layer = UISystem.UILayer;
             m_BG.rectTransform.SetParent(transform, false);
-            m_BG.rectTransform.pivot                        = new Vector2(  0.50f,  0.50f);
-            m_BG.rectTransform.anchorMin                    = Vector2.zero;
-            m_BG.rectTransform.anchorMax                    = Vector2.one;
-            m_BG.rectTransform.anchoredPosition             = Vector2.zero;
-            m_BG.rectTransform.sizeDelta                    = Vector2.zero;
-            m_BG.material                   = UISystem.Override_GetUIMaterial();
-            m_BG.color                      = UISystem.PrimaryColor;
-            m_BG.type                       = Image.Type.Sliced;
-            m_BG.pixelsPerUnitMultiplier    = 1;
-            m_BG.sprite                     = UISystem.GetUIRoundBGSprite();
+            m_BG.rectTransform.pivot            = new Vector2(0.50f, 0.50f);
+            m_BG.rectTransform.anchorMin        = Vector2.zero;
+            m_BG.rectTransform.anchorMax        = Vector2.one;
+            m_BG.rectTransform.anchoredPosition = Vector2.zero;
+            m_BG.rectTransform.sizeDelta        = Vector2.zero;
+            m_BG.material                       = UISystem.Override_GetUIMaterial();
+            m_BG.color                          = UISystem.PrimaryColor;
+            m_BG.type                           = Image.Type.Sliced;
+            m_BG.pixelsPerUnitMultiplier        = 1;
+            m_BG.sprite                         = UISystem.GetUIRoundBGSprite();
 
-            m_Icon = UISystem.IconButtonFactory.Create("Icon", RTransform);
-            m_Icon.RTransform.pivot             = new Vector2( 1.0f,  0.5f);
-            m_Icon.RTransform.anchorMin         = new Vector2( 1.0f,  0.5f);
-            m_Icon.RTransform.anchorMax         = new Vector2( 1.0f,  0.5f);
-            m_Icon.RTransform.anchoredPosition  = new Vector2(-1.5f,  0.0f);
-            m_Icon.RTransform.sizeDelta         = new Vector2( 3.0f,  3.0f);
+            m_Icon                             = UISystem.IconButtonFactory.Create("Icon", RTransform);
+            m_Icon.RTransform.pivot            = new Vector2(1.0f,  0.5f);
+            m_Icon.RTransform.anchorMin        = new Vector2(1.0f,  0.5f);
+            m_Icon.RTransform.anchorMax        = new Vector2(1.0f,  0.5f);
+            m_Icon.RTransform.anchoredPosition = new Vector2(-1.5f, 0.0f);
+            m_Icon.RTransform.sizeDelta        = new Vector2(3.0f,  3.0f);
             m_Icon.SetSprite(UISystem.GetUIDownArrowSprite());
             m_Icon.OnClick(Button_OnClick);
 
-            m_ValueText = UISystem.TextFactory.Create("Value", RTransform);
+            m_ValueText                             = UISystem.TextFactory.Create("Value", RTransform);
             m_ValueText.RTransform.anchorMin        = Vector2.zero;
             m_ValueText.RTransform.anchorMax        = Vector2.one;
             m_ValueText.RTransform.anchoredPosition = new Vector2(-2.5f, 0);
-            m_ValueText.RTransform.sizeDelta        = new Vector2(-5f, 0);
+            m_ValueText.RTransform.sizeDelta        = new Vector2(-5f,   0);
             m_ValueText.SetMargins(1, 0, 1, 0);
-            m_ValueText.SetOverflowMode(TMPro.TextOverflowModes.Ellipsis);
-            m_ValueText.SetAlign(TMPro.TextAlignmentOptions.MidlineLeft);
+            m_ValueText.SetOverflowMode(TextOverflowModes.Ellipsis);
+            m_ValueText.SetAlign(TextAlignmentOptions.MidlineLeft);
 
-            m_Button = gameObject.AddComponent<Button>();
-            m_Button.targetGraphic  = m_BG;
-            m_Button.transition     = Selectable.Transition.ColorTint;
+            m_Button               = gameObject.AddComponent<Button>();
+            m_Button.targetGraphic = m_BG;
+            m_Button.transition    = Selectable.Transition.ColorTint;
             m_Button.onClick.RemoveAllListeners();
             m_Button.onClick.AddListener(Button_OnClick);
 
-            var l_Colors = m_Button.colors;
-            l_Colors.normalColor        = new Color32(255, 255, 255, 127);
-            l_Colors.highlightedColor   = new Color32(255, 255, 255, 255);
-            l_Colors.pressedColor       = new Color32(200, 200, 200, 255);
-            l_Colors.selectedColor      = l_Colors.normalColor;
-            l_Colors.disabledColor      = new Color32(255, 255, 255,  48);
-            l_Colors.fadeDuration       = 0.05f;
-            m_Button.colors = l_Colors;
+            ColorBlock l_Colors = m_Button.colors;
+            l_Colors.normalColor      = new Color32(255, 255, 255, 127);
+            l_Colors.highlightedColor = new Color32(255, 255, 255, 255);
+            l_Colors.pressedColor     = new Color32(200, 200, 200, 255);
+            l_Colors.selectedColor    = l_Colors.normalColor;
+            l_Colors.disabledColor    = new Color32(255, 255, 255, 48);
+            l_Colors.fadeDuration     = 0.05f;
+            m_Button.colors           = l_Colors;
 
             Refresh();
         }
@@ -108,10 +111,10 @@ namespace CP_SDK.UI.DefaultComponents
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public override Components.CDropdown OnValueChanged(Action<int, string> p_Functor, bool p_Add = true)
+        public override CDropdown OnValueChanged(Action<int, string> p_Functor, bool p_Add = true)
         {
-            if (p_Add)  m_OnValueChangeEvent += p_Functor;
-            else        m_OnValueChangeEvent -= p_Functor;
+            if (p_Add) m_OnValueChangeEvent += p_Functor;
+            else m_OnValueChangeEvent       -= p_Functor;
 
             return this;
         }
@@ -127,8 +130,7 @@ namespace CP_SDK.UI.DefaultComponents
         {
             if (m_Value >= 0 && m_Value < m_Options.Count)
                 return m_Options[m_Value];
-            else
-                return "<i>None</i>";
+            return "<i>None</i>";
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -139,7 +141,7 @@ namespace CP_SDK.UI.DefaultComponents
         /// </summary>
         /// <param name="p_Interactable">New state</param>
         /// <returns></returns>
-        public override Components.CDropdown SetInteractable(bool p_Interactable)
+        public override CDropdown SetInteractable(bool p_Interactable)
         {
             m_Button.interactable = p_Interactable;
 
@@ -148,21 +150,22 @@ namespace CP_SDK.UI.DefaultComponents
 
             return this;
         }
+
         /// <summary>
         /// Set available options
         /// </summary>
         /// <param name="options">New options list</param>
         /// <param name="notifyOnValueChanged">Should notify on value changed?</param>
         /// <returns></returns>
-        public override Components.CDropdown SetOptions(List<string> options, bool notifyOnValueChanged = true)
+        public override CDropdown SetOptions(List<string> options, bool notifyOnValueChanged = true)
         {
-            var l_ValueStr = GetValue();
+            string l_ValueStr = GetValue();
 
             m_Options.Clear();
             if (options != null)
                 m_Options.AddRange(options);
 
-            var l_NewValue = m_Options.IndexOf(l_ValueStr);
+            int l_NewValue = m_Options.IndexOf(l_ValueStr);
             if (m_Value != l_NewValue)
             {
                 m_Value = l_NewValue;
@@ -177,13 +180,14 @@ namespace CP_SDK.UI.DefaultComponents
 
             return this;
         }
+
         /// <summary>
         /// Set value
         /// </summary>
         /// <param name="p_Value">New value</param>
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
-        public override Components.CDropdown SetValue(string p_Value, bool p_Notify = true)
+        public override CDropdown SetValue(string p_Value, bool p_Notify = true)
         {
             m_Value = m_Options.IndexOf(p_Value);
             Refresh();
@@ -207,18 +211,24 @@ namespace CP_SDK.UI.DefaultComponents
             else
                 m_ValueText.TMProUGUI.text = "<i>None</i>";
         }
+
         /// <summary>
         /// Notify
         /// </summary>
         private void Notify()
         {
-            try { m_OnValueChangeEvent?.Invoke(m_Value, (m_Value >= 0 && m_Value < m_Options.Count) ? m_Options[m_Value] : null); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI.DefaultComponents][DefaultCDropdown.Notify] Error:");
+                m_OnValueChangeEvent?.Invoke(
+                    m_Value, m_Value >= 0 && m_Value < m_Options.Count ? m_Options[m_Value] : null);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI.DefaultComponents][DefaultCDropdown.Notify] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// On button click
         /// </summary>
@@ -230,16 +240,17 @@ namespace CP_SDK.UI.DefaultComponents
             if (l_OwningView == null)
                 return;
 
-            l_OwningView.ShowDropdownModal(m_Options.Count != 0 ? m_Options : new List<string>() { "<i>None</i>" }, GetValue(), (x) =>
-            {
-                var l_NewValue = m_Options.IndexOf(x);
-                if (l_NewValue != m_Value)
-                {
-                    m_Value = l_NewValue;
-                    Refresh();
-                    Notify();
-                }
-            });
+            l_OwningView.ShowDropdownModal(m_Options.Count != 0 ? m_Options : new List<string> { "<i>None</i>" },
+                                           GetValue(), x =>
+                                           {
+                                               int l_NewValue = m_Options.IndexOf(x);
+                                               if (l_NewValue != m_Value)
+                                               {
+                                                   m_Value = l_NewValue;
+                                                   Refresh();
+                                                   Notify();
+                                               }
+                                           });
         }
     }
 }

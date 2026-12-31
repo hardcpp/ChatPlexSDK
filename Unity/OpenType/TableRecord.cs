@@ -6,10 +6,10 @@ namespace CP_SDK.Unity.OpenType
     /// </summary>
     public struct TableRecord
     {
-        public OpenTypeTag  TableTag    { get; set; }
-        public uint         Checksum    { get; set; }
-        public uint         Offset      { get; set; }
-        public uint         Length      { get; set; }
+        public OpenTypeTag TableTag { get; set; }
+        public uint        Checksum { get; set; }
+        public uint        Offset   { get; set; }
+        public uint        Length   { get; set; }
     }
 }
 #endif

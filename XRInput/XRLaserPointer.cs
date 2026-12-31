@@ -52,15 +52,15 @@ namespace CP_SDK.XRInput
         {
             /// Creating line renderer
             m_LineRender = gameObject.AddComponent<LineRenderer>();
-            m_LineRender.useWorldSpace      = false;
-            m_LineRender.startWidth         = LineWidthStart;
-            m_LineRender.endWidth           = LineWidthEnd;
-            m_LineRender.startColor         = LineColor;
-            m_LineRender.endColor           = LineColor;
-            m_LineRender.shadowCastingMode  = UnityEngine.Rendering.ShadowCastingMode.Off;
-            m_LineRender.receiveShadows     = false;
-            m_LineRender.material           = LineMaterial;
-            m_LineRender.enabled            = Render && true;
+            m_LineRender.useWorldSpace = false;
+            m_LineRender.startWidth = LineWidthStart;
+            m_LineRender.endWidth = LineWidthEnd;
+            m_LineRender.startColor = LineColor;
+            m_LineRender.endColor = LineColor;
+            m_LineRender.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            m_LineRender.receiveShadows = false;
+            m_LineRender.material = LineMaterial;
+            m_LineRender.enabled = Render && true;
 
             /// 0 distance at start
             SetDistance(0);

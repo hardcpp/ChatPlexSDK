@@ -9,9 +9,9 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CText : MonoBehaviour
     {
-        public abstract RectTransform   RTransform  { get; }
-        public abstract LayoutElement   LElement    { get; }
-        public abstract TextMeshProUGUI TMProUGUI   { get; }
+        public abstract RectTransform   RTransform { get; }
+        public abstract LayoutElement   LElement   { get; }
+        public abstract TextMeshProUGUI TMProUGUI  { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -36,6 +36,7 @@ namespace CP_SDK.UI.Components
             TMProProxy.TMP_Text_SetAlignment(TMProUGUI, p_Align);
             return this;
         }
+
         /// <summary>
         /// Set alpha
         /// </summary>
@@ -46,6 +47,7 @@ namespace CP_SDK.UI.Components
             TMProUGUI.alpha = p_Alpha;
             return this;
         }
+
         /// <summary>
         /// Set color
         /// </summary>
@@ -56,6 +58,7 @@ namespace CP_SDK.UI.Components
             TMProUGUI.color = p_Color;
             return this;
         }
+
         /// <summary>
         /// Set font size
         /// </summary>
@@ -66,6 +69,7 @@ namespace CP_SDK.UI.Components
             TMProUGUI.fontSize = p_Size * UISystem.FontScale;
             return this;
         }
+
         /// <summary>
         /// Set font sizes
         /// </summary>
@@ -78,6 +82,7 @@ namespace CP_SDK.UI.Components
             TMProUGUI.fontSizeMax = p_MaxSize * UISystem.FontScale;
             return this;
         }
+
         /// <summary>
         /// Set margins
         /// </summary>
@@ -91,6 +96,7 @@ namespace CP_SDK.UI.Components
             TMProUGUI.margin = new Vector4(p_Left, p_Top, p_Right, p_Bottom);
             return this;
         }
+
         /// <summary>
         /// Set overflow mode
         /// </summary>
@@ -101,6 +107,7 @@ namespace CP_SDK.UI.Components
             TMProProxy.TMP_Text_SetTextOverflowMode(TMProUGUI, p_OverflowMode);
             return this;
         }
+
         /// <summary>
         /// Set style
         /// </summary>
@@ -111,6 +118,7 @@ namespace CP_SDK.UI.Components
             TMProProxy.TMP_Text_SetFontStyle(TMProUGUI, p_Style);
             return this;
         }
+
         /// <summary>
         /// Set button text
         /// </summary>
@@ -121,6 +129,7 @@ namespace CP_SDK.UI.Components
             TMProUGUI.text = p_Text;
             return this;
         }
+
         /// <summary>
         /// Set wrapping
         /// </summary>

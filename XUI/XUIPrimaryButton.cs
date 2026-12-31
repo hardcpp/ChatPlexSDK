@@ -1,4 +1,5 @@
 ﻿using System;
+using CP_SDK.UI.Components;
 
 namespace CP_SDK.XUI
 {
@@ -6,10 +7,12 @@ namespace CP_SDK.XUI
     /// CPrimaryButton XUI Element
     /// </summary>
     public class XUIPrimaryButton
-        : _XUIPOrSButton<XUIPrimaryButton, UI.Components.CPrimaryButton>
+        : _XUIPOrSButton<XUIPrimaryButton, CPrimaryButton>
     {
         protected XUIPrimaryButton(string p_Name, string p_Label, Action p_OnClick = null)
-            : base(p_Name, p_Label, p_OnClick) { }
+            : base(p_Name, p_Label, p_OnClick)
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -21,6 +24,7 @@ namespace CP_SDK.XUI
         /// <param name="p_OnClick">On click callback</param>
         public static XUIPrimaryButton Make(string p_Label, Action p_OnClick = null)
             => new XUIPrimaryButton("XUIPrimaryButton", p_Label, p_OnClick);
+
         /// <summary>
         /// Constructor
         /// </summary>

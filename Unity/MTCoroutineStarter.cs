@@ -14,7 +14,8 @@ namespace CP_SDK.Unity
         /// <summary>
         /// Max queue size
         /// </summary>
-        const int MAX_QUEUE_SIZE = 1000;
+        private const int MAX_QUEUE_SIZE = 1000;
+
         /// <summary>
         /// Self instance (singleton)
         /// </summary>
@@ -24,93 +25,20 @@ namespace CP_SDK.Unity
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// Queue class
-        /// </summary>
-        private class Queue
-        {
-            public IEnumerator[] Data = new IEnumerator[MAX_QUEUE_SIZE];
-            public int WritePos = 0;
-        }
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        /// <summary>
         /// Queues instance
         /// </summary>
-        private static Queue[] m_Queues = new Queue[2]
-        {
-            new Queue(),
-            new Queue()
-        };
+        private static Queue[] m_Queues = new Queue[2] { new Queue(), new Queue() };
+
         /// <summary>
         /// Have queued actions
         /// </summary>
-        private static volatile bool m_Queued = false;
+        private static volatile bool m_Queued;
+
         /// <summary>
         /// Current front queue
         /// </summary>
-        private static int m_FrontQueue = 0;
+        private static int m_FrontQueue;
 
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        /// <summary>
-        /// Unity GameObject initialize
-        /// </summary>
-        internal static void Initialize()
-        {
-            if (m_Instance == null)
-            {
-                m_Instance = new GameObject("[CP_SDK.Unity.MTCoroutineStarter]").AddComponent<MTCoroutineStarter>();
-                DontDestroyOnLoad(m_Instance.gameObject);
-            }
-        }
-        /// <summary>
-        /// Stop
-        /// </summary>
-        internal static void Destroy()
-        {
-            if (!m_Instance)
-                return;
-
-            GameObject.Destroy(m_Instance.gameObject);
-            m_Instance = null;
-
-            /// Clear queues
-            m_Queues = new Queue[2]
-            {
-                new Queue(),
-                new Queue()
-            };
-        }
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        /// <summary>
-        /// Enqueue a new coroutine from thread
-        /// </summary>
-        /// <param name="p_Coroutine">Coroutine to enqueue</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void EnqueueFromThread(IEnumerator p_Coroutine)
-        {
-            if (p_Coroutine == null)
-                return;
-
-            lock (m_Queues)
-            {
-                var l_Queue = m_Queues[m_FrontQueue];
-                if (l_Queue.WritePos >= MAX_QUEUE_SIZE)
-                {
-                    ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTCoroutineStarter.Enqueue] Too many coroutines pushed!");
-                    return;
-                }
-
-                l_Queue.Data[l_Queue.WritePos++] = p_Coroutine;
-                m_Queued = true;
-            }
-        }
         /// <summary>
         /// Start coroutine
         /// </summary>
@@ -119,13 +47,6 @@ namespace CP_SDK.Unity
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Coroutine Start(IEnumerator p_Coroutine)
             => m_Instance.StartCoroutine(p_Coroutine);
-        /// <summary>
-        /// Stop coroutine
-        /// </summary>
-        /// <param name="p_Coroutine"></param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void Stop(Coroutine p_Coroutine)
-            => m_Instance.StopCoroutine(p_Coroutine);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -138,18 +59,18 @@ namespace CP_SDK.Unity
             if (!m_Queued)
                 return;
 
-            var l_QueueToHandle     = m_FrontQueue;
-            var l_NextFrontQueue    = (m_FrontQueue + 1) & 1;
+            int l_QueueToHandle  = m_FrontQueue;
+            int l_NextFrontQueue = (m_FrontQueue + 1) & 1;
 
             lock (m_Queues)
             {
-                m_FrontQueue    = l_NextFrontQueue;
-                m_Queued        = false;
+                m_FrontQueue = l_NextFrontQueue;
+                m_Queued     = false;
             }
 
-            var l_Queue = m_Queues[l_QueueToHandle];
-            var l_Count = l_Queue.WritePos;
-            var l_I     = 0;
+            Queue l_Queue = m_Queues[l_QueueToHandle];
+            int   l_Count = l_Queue.WritePos;
+            int   l_I     = 0;
 
             do
             {
@@ -167,19 +88,96 @@ namespace CP_SDK.Unity
 
             if (l_I < l_Count)
             {
-                var l_ToCopy        = l_Count - l_I;
-                var l_FrontQueue    = m_Queues[m_FrontQueue];
+                int   l_ToCopy     = l_Count - l_I;
+                Queue l_FrontQueue = m_Queues[m_FrontQueue];
 
                 lock (m_Queues)
                 {
                     Array.Copy(l_Queue.Data, l_I, l_FrontQueue.Data, l_FrontQueue.WritePos, l_ToCopy);
                     l_FrontQueue.WritePos += l_ToCopy;
-                    m_Queued = true;
+                    m_Queued              =  true;
                 }
             }
 
             Array.Clear(l_Queue.Data, 0, l_Count);
             l_Queue.WritePos = 0;
+        }
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// Unity GameObject initialize
+        /// </summary>
+        internal static void Initialize()
+        {
+            if (m_Instance == null)
+            {
+                m_Instance = new GameObject("[CP_SDK.Unity.MTCoroutineStarter]").AddComponent<MTCoroutineStarter>();
+                DontDestroyOnLoad(m_Instance.gameObject);
+            }
+        }
+
+        /// <summary>
+        /// Stop
+        /// </summary>
+        internal static void Destroy()
+        {
+            if (!m_Instance)
+                return;
+
+            Destroy(m_Instance.gameObject);
+            m_Instance = null;
+
+            /// Clear queues
+            m_Queues = new Queue[2] { new Queue(), new Queue() };
+        }
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// Enqueue a new coroutine from thread
+        /// </summary>
+        /// <param name="p_Coroutine">Coroutine to enqueue</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void EnqueueFromThread(IEnumerator p_Coroutine)
+        {
+            if (p_Coroutine == null)
+                return;
+
+            lock (m_Queues)
+            {
+                Queue l_Queue = m_Queues[m_FrontQueue];
+                if (l_Queue.WritePos >= MAX_QUEUE_SIZE)
+                {
+                    ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTCoroutineStarter.Enqueue] Too many coroutines pushed!");
+                    return;
+                }
+
+                l_Queue.Data[l_Queue.WritePos++] = p_Coroutine;
+                m_Queued                         = true;
+            }
+        }
+
+        /// <summary>
+        /// Stop coroutine
+        /// </summary>
+        /// <param name="p_Coroutine"></param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void Stop(Coroutine p_Coroutine)
+            => m_Instance.StopCoroutine(p_Coroutine);
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// Queue class
+        /// </summary>
+        private class Queue
+        {
+            public readonly IEnumerator[] Data = new IEnumerator[MAX_QUEUE_SIZE];
+            public          int           WritePos;
         }
     }
 }

@@ -13,7 +13,7 @@ namespace CP_SDK.Unity
         /// <summary>
         /// Max queue size
         /// </summary>
-        const int MAX_QUEUE_SIZE = 1000;
+        private const int MAX_QUEUE_SIZE = 1000;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -23,8 +23,8 @@ namespace CP_SDK.Unity
         /// </summary>
         private class Queue
         {
-            public Action[] Data = new Action[MAX_QUEUE_SIZE];
-            public int WritePos = 0;
+            public readonly Action[] Data = new Action[MAX_QUEUE_SIZE];
+            public          int      WritePos;
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -33,27 +33,27 @@ namespace CP_SDK.Unity
         /// <summary>
         /// Run condition
         /// </summary>
-        private static bool m_RunCondition = false;
+        private static bool m_RunCondition;
+
         /// <summary>
         /// Update thread
         /// </summary>
         private static Thread m_UpdateThread;
+
         /// <summary>
         /// Queues instance
         /// </summary>
-        private static Queue[] m_Queues = new Queue[2]
-        {
-            new Queue(),
-            new Queue()
-        };
+        private static Queue[] m_Queues = new Queue[2] { new Queue(), new Queue() };
+
         /// <summary>
         /// Have queued actions
         /// </summary>
-        private static volatile bool m_Queued = false;
+        private static volatile bool m_Queued;
+
         /// <summary>
         /// Current front queue
         /// </summary>
-        private static int m_FrontQueue = 0;
+        private static int m_FrontQueue;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -68,10 +68,11 @@ namespace CP_SDK.Unity
 
             m_RunCondition = true;
 
-            m_UpdateThread = new Thread(Update);
+            m_UpdateThread              = new Thread(Update);
             m_UpdateThread.IsBackground = true;
             m_UpdateThread.Start();
         }
+
         /// <summary>
         /// Stop
         /// </summary>
@@ -85,11 +86,7 @@ namespace CP_SDK.Unity
             m_UpdateThread = null;
 
             /// Clear queues
-            m_Queues = new Queue[2]
-            {
-                new Queue(),
-                new Queue()
-            };
+            m_Queues = new Queue[2] { new Queue(), new Queue() };
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -107,15 +104,16 @@ namespace CP_SDK.Unity
 
             lock (m_Queues)
             {
-                var l_Queue = m_Queues[m_FrontQueue];
+                Queue l_Queue = m_Queues[m_FrontQueue];
                 if (l_Queue.WritePos >= MAX_QUEUE_SIZE)
                 {
-                    ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTThreadInvoker.EnqueueOnThread] Too many actions pushed!");
+                    ChatPlexSDK.Logger.Error(
+                        "[CP_SDK.Unity][MTThreadInvoker.EnqueueOnThread] Too many actions pushed!");
                     return;
                 }
 
                 l_Queue.Data[l_Queue.WritePos++] = p_Action;
-                m_Queued = true;
+                m_Queued                         = true;
             }
         }
 
@@ -135,18 +133,18 @@ namespace CP_SDK.Unity
                     continue;
                 }
 
-                var l_QueueToHandle     = m_FrontQueue;
-                var l_NextFrontQueue    = (m_FrontQueue + 1) & 1;
+                int l_QueueToHandle  = m_FrontQueue;
+                int l_NextFrontQueue = (m_FrontQueue + 1) & 1;
 
                 lock (m_Queues)
                 {
-                    m_FrontQueue    = l_NextFrontQueue;
-                    m_Queued        = false;
+                    m_FrontQueue = l_NextFrontQueue;
+                    m_Queued     = false;
                 }
 
-                var l_Queue = m_Queues[l_QueueToHandle];
-                var l_Count = l_Queue.WritePos;
-                var l_I     = 0;
+                Queue l_Queue = m_Queues[l_QueueToHandle];
+                int   l_Count = l_Queue.WritePos;
+                int   l_I     = 0;
 
                 do
                 {
@@ -165,14 +163,14 @@ namespace CP_SDK.Unity
 
                 if (l_I < l_Count)
                 {
-                    var l_ToCopy        = l_Count - l_I;
-                    var l_FrontQueue    = m_Queues[m_FrontQueue];
+                    int   l_ToCopy     = l_Count - l_I;
+                    Queue l_FrontQueue = m_Queues[m_FrontQueue];
 
                     lock (m_Queues)
                     {
                         Array.Copy(l_Queue.Data, l_I, l_FrontQueue.Data, l_FrontQueue.WritePos, l_ToCopy);
                         l_FrontQueue.WritePos += l_ToCopy;
-                        m_Queued = true;
+                        m_Queued              =  true;
                     }
                 }
 

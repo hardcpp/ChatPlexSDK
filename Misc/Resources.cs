@@ -21,10 +21,13 @@ namespace CP_SDK.Misc
             {
                 return p_Assembly.GetManifestResourceStream(p_Assembly.GetName().Name + "." + p_Path) != null;
             }
-            catch (Exception) { }
+            catch (Exception)
+            {
+            }
 
             return false;
         }
+
         /// <summary>
         /// Check if a resource exist
         /// </summary>
@@ -38,7 +41,9 @@ namespace CP_SDK.Misc
                 p_Assembly.GetManifestResourceStream(p_Path);
                 return true;
             }
-            catch (Exception) { }
+            catch (Exception)
+            {
+            }
 
             return false;
         }
@@ -54,12 +59,13 @@ namespace CP_SDK.Misc
         /// <returns></returns>
         public static byte[] FromRelPath(Assembly p_Assembly, string p_Path)
         {
-            var l_Stream    = p_Assembly.GetManifestResourceStream(p_Assembly.GetName().Name + "." + p_Path);
-            var l_Data      = new byte[l_Stream.Length];
+            Stream l_Stream = p_Assembly.GetManifestResourceStream(p_Assembly.GetName().Name + "." + p_Path);
+            byte[] l_Data   = new byte[l_Stream.Length];
 
             l_Stream.Read(l_Data, 0, (int)l_Stream.Length);
             return l_Data;
         }
+
         /// <summary>
         /// Get resources bytes
         /// </summary>
@@ -68,7 +74,7 @@ namespace CP_SDK.Misc
         /// <returns></returns>
         public static string FromRelPathStr(Assembly p_Assembly, string p_Path)
         {
-            var l_Stream = p_Assembly.GetManifestResourceStream(p_Assembly.GetName().Name + "." + p_Path);
+            Stream l_Stream = p_Assembly.GetManifestResourceStream(p_Assembly.GetName().Name + "." + p_Path);
             return new StreamReader(l_Stream).ReadToEnd();
         }
 
@@ -83,12 +89,13 @@ namespace CP_SDK.Misc
         /// <returns></returns>
         public static byte[] FromPath(Assembly p_Assembly, string p_Path)
         {
-            var l_Stream = p_Assembly.GetManifestResourceStream(p_Path);
-            var l_Data = new byte[l_Stream.Length];
+            Stream l_Stream = p_Assembly.GetManifestResourceStream(p_Path);
+            byte[] l_Data   = new byte[l_Stream.Length];
 
             l_Stream.Read(l_Data, 0, (int)l_Stream.Length);
             return l_Data;
         }
+
         /// <summary>
         /// Get resources bytes
         /// </summary>
@@ -97,7 +104,7 @@ namespace CP_SDK.Misc
         /// <returns></returns>
         public static string FromPathStr(Assembly p_Assembly, string p_Path)
         {
-            var l_Stream = p_Assembly.GetManifestResourceStream(p_Path);
+            Stream l_Stream = p_Assembly.GetManifestResourceStream(p_Path);
             return new StreamReader(l_Stream).ReadToEnd();
         }
     }

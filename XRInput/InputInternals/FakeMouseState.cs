@@ -14,21 +14,21 @@ namespace CP_SDK.XRInput.InputInternals
         private FakeButtonState[] m_TrackedFakeButtons = new FakeButtonState[] {
             new FakeButtonState()
             {
-                Button          = PointerEventData.InputButton.Left,
-                EventData       = new PointerInputModule.MouseButtonEventData(),
-                PressedValue    = 0.0f
+                Button = PointerEventData.InputButton.Left,
+                EventData = new PointerInputModule.MouseButtonEventData(),
+                PressedValue = 0.0f
             },
             new FakeButtonState()
             {
-                Button          = PointerEventData.InputButton.Right,
-                EventData       = new PointerInputModule.MouseButtonEventData(),
-                PressedValue    = 0.0f
+                Button = PointerEventData.InputButton.Right,
+                EventData = new PointerInputModule.MouseButtonEventData(),
+                PressedValue = 0.0f
             },
             new FakeButtonState()
             {
-                Button          = PointerEventData.InputButton.Middle,
-                EventData       = new PointerInputModule.MouseButtonEventData(),
-                PressedValue    = 0.0f
+                Button = PointerEventData.InputButton.Middle,
+                EventData = new PointerInputModule.MouseButtonEventData(),
+                PressedValue = 0.0f
             }
         };
 
@@ -88,7 +88,7 @@ namespace CP_SDK.XRInput.InputInternals
         {
             var l_ButtonState = GetFakeButtonState(p_Button);
             l_ButtonState.EventData.buttonState = p_StateForMouseButton;
-            l_ButtonState.EventData.buttonData  = p_Data;
+            l_ButtonState.EventData.buttonData = p_Data;
         }
     }
 }

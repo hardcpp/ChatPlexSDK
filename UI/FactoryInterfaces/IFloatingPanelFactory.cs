@@ -1,4 +1,4 @@
-﻿
+﻿using CP_SDK.UI.Components;
 using UnityEngine;
 
 namespace CP_SDK.UI.FactoryInterfaces
@@ -14,6 +14,6 @@ namespace CP_SDK.UI.FactoryInterfaces
         /// <param name="p_Name">Name</param>
         /// <param name="p_Parent">Parent transform</param>
         /// <returns></returns>
-        Components.CFloatingPanel Create(string p_Name, Transform p_Parent);
+        CFloatingPanel Create(string p_Name, Transform p_Parent);
     }
 }

@@ -1,5 +1,9 @@
 ﻿using System;
 using System.Collections;
+using CP_SDK.Animation.APNG;
+using CP_SDK.Animation.GIF;
+using CP_SDK.Animation.WEBP;
+using CP_SDK.Unity;
 using UnityEngine;
 
 namespace CP_SDK.Animation
@@ -27,7 +31,7 @@ namespace CP_SDK.Animation
         /// <summary>
         /// End of frame waiter
         /// </summary>
-        private static WaitForEndOfFrame m_EndOfFrameWaiter = new WaitForEndOfFrame();
+        private static readonly WaitForEndOfFrame m_EndOfFrameWaiter = new WaitForEndOfFrame();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -39,29 +43,36 @@ namespace CP_SDK.Animation
         /// <param name="p_Data">Raw data</param>
         /// <param name="p_Callback">Animated callback</param>
         /// <param name="p_StaticCallback">Static callback</param>
-        public static void Load(    EAnimationType                                  p_Type,
-                                    byte[]                                          p_Data,
-                                    Action<Texture2D, Rect[], ushort[], int, int>   p_Callback,
-                                    Action<Sprite>                                  p_StaticCallback)
+        public static void Load(
+            EAnimationType                                p_Type,
+            byte[]                                        p_Data,
+            Action<Texture2D, Rect[], ushort[], int, int> p_Callback,
+            Action<Sprite>                                p_StaticCallback)
         {
             switch (p_Type)
             {
                 case EAnimationType.GIF:
-                    GIF.GIFDecoder.Process(
+                    GIFDecoder.Process(
                         p_Data,
-                        (p_AnimationInfo) => Unity.MTCoroutineStarter.EnqueueFromThread(Coroutine_ProcessLoadedAnimation(p_AnimationInfo, p_Callback))
+                        p_AnimationInfo
+                            => MTCoroutineStarter.EnqueueFromThread(
+                                Coroutine_ProcessLoadedAnimation(p_AnimationInfo, p_Callback))
                     );
                     break;
                 case EAnimationType.APNG:
-                    APNG.APNGUnityDecoder.Process(
+                    APNGUnityDecoder.Process(
                         p_Data,
-                        (p_AnimationInfo) => Unity.MTCoroutineStarter.EnqueueFromThread(Coroutine_ProcessLoadedAnimation(p_AnimationInfo, p_Callback))
+                        p_AnimationInfo
+                            => MTCoroutineStarter.EnqueueFromThread(
+                                Coroutine_ProcessLoadedAnimation(p_AnimationInfo, p_Callback))
                     );
                     break;
                 case EAnimationType.WEBP:
-                    WEBP.WEBPDecoder.Process(p_Data,
-                        (p_AnimationInfo) => Unity.MTCoroutineStarter.EnqueueFromThread(Coroutine_ProcessLoadedAnimation(p_AnimationInfo, p_Callback)),
-                        p_StaticCallback
+                    WEBPDecoder.Process(p_Data,
+                                        p_AnimationInfo
+                                            => MTCoroutineStarter.EnqueueFromThread(
+                                                Coroutine_ProcessLoadedAnimation(p_AnimationInfo, p_Callback)),
+                                        p_StaticCallback
                     );
                     break;
             }
@@ -76,18 +87,21 @@ namespace CP_SDK.Animation
         /// <param name="p_AnimationInfo">Animation infos</param>
         /// <param name="p_Callback">Callback</param>
         /// <returns></returns>
-        private static IEnumerator Coroutine_ProcessLoadedAnimation(AnimationInfo p_AnimationInfo, Action<Texture2D, Rect[], ushort[], int, int> p_Callback)
+        private static IEnumerator Coroutine_ProcessLoadedAnimation(
+            AnimationInfo                                 p_AnimationInfo,
+            Action<Texture2D, Rect[], ushort[], int, int> p_Callback)
         {
             if (p_AnimationInfo == null)
                 p_Callback?.Invoke(null, null, null, 0, 0);
 
-            var l_MaxAtlasTextureSize   = GetMaxAtlasTextureSize(p_AnimationInfo);
-            var l_AtlasTexture          = new Texture2D(p_AnimationInfo.Width, p_AnimationInfo.Height);
-            var l_SubTextures           = new Texture2D[p_AnimationInfo.Frames.Length];
+            int l_MaxAtlasTextureSize = GetMaxAtlasTextureSize(p_AnimationInfo);
+            var l_AtlasTexture        = new Texture2D(p_AnimationInfo.Width, p_AnimationInfo.Height);
+            var l_SubTextures         = new Texture2D[p_AnimationInfo.Frames.Length];
 
-            for (var l_FrameI = 0; l_FrameI < p_AnimationInfo.Frames.Length; ++l_FrameI)
+            for (int l_FrameI = 0; l_FrameI < p_AnimationInfo.Frames.Length; ++l_FrameI)
             {
-                var l_FrameTexture = new Texture2D(p_AnimationInfo.Width, p_AnimationInfo.Height, TextureFormat.RGBA32, false);
+                var l_FrameTexture =
+                    new Texture2D(p_AnimationInfo.Width, p_AnimationInfo.Height, TextureFormat.RGBA32, false);
                 l_FrameTexture.wrapMode = TextureWrapMode.Clamp;
 
                 try
@@ -105,12 +119,13 @@ namespace CP_SDK.Animation
                 yield return m_EndOfFrameWaiter;
             }
 
-            var l_UVs = l_AtlasTexture.PackTextures(l_SubTextures, 2, l_MaxAtlasTextureSize, true);
+            Rect[] l_UVs = l_AtlasTexture.PackTextures(l_SubTextures, 2, l_MaxAtlasTextureSize, true);
 
             for (int l_I = 0; l_I < l_SubTextures.Length; ++l_I)
                 GameObject.Destroy(l_SubTextures[l_I]);
 
-            p_Callback?.Invoke(l_AtlasTexture, l_UVs, p_AnimationInfo.Delays, p_AnimationInfo.Width, p_AnimationInfo.Height);
+            p_Callback?.Invoke(l_AtlasTexture, l_UVs, p_AnimationInfo.Delays, p_AnimationInfo.Width,
+                               p_AnimationInfo.Height);
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -123,10 +138,10 @@ namespace CP_SDK.Animation
         /// <returns></returns>
         private static int GetMaxAtlasTextureSize(AnimationInfo p_AnimationInfo)
         {
-            var l_TestNumber        = 2;
-            var l_FramesInRow       = 0;
-            var l_FramesInColumn    = 0;
-            var l_FrameCount        = p_AnimationInfo.Frames.Length;
+            int l_TestNumber     = 2;
+            int l_FramesInRow    = 0;
+            int l_FramesInColumn = 0;
+            int l_FrameCount     = p_AnimationInfo.Frames.Length;
 
             while (true)
             {
@@ -134,8 +149,8 @@ namespace CP_SDK.Animation
                 if (!(l_FrameCount % l_TestNumber != 0))
                     l_FrameCount += l_FrameCount % l_TestNumber;
 
-                l_FramesInRow       = Mathf.Max(1, l_FrameCount / l_TestNumber);
-                l_FramesInColumn    = l_FrameCount / l_FramesInRow;
+                l_FramesInRow    = Mathf.Max(1, l_FrameCount / l_TestNumber);
+                l_FramesInColumn = l_FrameCount / l_FramesInRow;
 
                 if (l_FramesInRow <= l_FramesInColumn)
                     break;
@@ -143,8 +158,8 @@ namespace CP_SDK.Animation
                 l_TestNumber += 2;
             }
 
-            var l_TextureWidth  = Mathf.Clamp(l_FramesInRow     * p_AnimationInfo.Width,  0, 2048);
-            var l_TextureHeight = Mathf.Clamp(l_FramesInColumn  * p_AnimationInfo.Height, 0, 2048);
+            int l_TextureWidth  = Mathf.Clamp(l_FramesInRow    * p_AnimationInfo.Width,  0, 2048);
+            int l_TextureHeight = Mathf.Clamp(l_FramesInColumn * p_AnimationInfo.Height, 0, 2048);
 
             return Mathf.Max(l_TextureWidth, l_TextureHeight);
         }

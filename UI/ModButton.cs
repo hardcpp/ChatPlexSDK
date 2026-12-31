@@ -7,10 +7,10 @@ namespace CP_SDK.UI
     /// </summary>
     public class ModButton
     {
-        private string  m_Text;
-        private string  m_Tooltip;
-        private bool    m_Interactable;
-        private Action  m_OnClick;
+        private          string m_Text;
+        private          string m_Tooltip;
+        private          bool   m_Interactable;
+        private readonly Action m_OnClick;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -18,17 +18,31 @@ namespace CP_SDK.UI
         public string Text
         {
             get => m_Text;
-            set  { m_Text = value; ModMenu.FireOnModButtonChanged(this); }
+            set
+            {
+                m_Text = value;
+                ModMenu.FireOnModButtonChanged(this);
+            }
         }
+
         public string Tooltip
         {
             get => m_Tooltip;
-            set  { m_Tooltip = value; ModMenu.FireOnModButtonChanged(this); }
+            set
+            {
+                m_Tooltip = value;
+                ModMenu.FireOnModButtonChanged(this);
+            }
         }
+
         public bool Interactable
         {
             get => m_Interactable;
-            set  { m_Interactable = value; ModMenu.FireOnModButtonChanged(this); }
+            set
+            {
+                m_Interactable = value;
+                ModMenu.FireOnModButtonChanged(this);
+            }
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -43,9 +57,9 @@ namespace CP_SDK.UI
         /// <param name="p_Interactable">Is interactable?</param>
         public ModButton(string p_Text, Action p_OnClick, string p_Tooltip = null, bool p_Interactable = true)
         {
-            m_Text          = p_Text;
-            m_Tooltip       = p_Tooltip;
-            m_Interactable  = p_Interactable;
+            m_Text         = p_Text;
+            m_Tooltip      = p_Tooltip;
+            m_Interactable = p_Interactable;
 
             m_OnClick = p_OnClick;
         }
@@ -58,10 +72,13 @@ namespace CP_SDK.UI
         /// </summary>
         internal void FireOnClick()
         {
-            try { m_OnClick?.Invoke(); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI][ModButton.FireOnClick] Error:");
+                m_OnClick?.Invoke();
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI][ModButton.FireOnClick] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }

@@ -18,16 +18,18 @@ namespace CP_SDK.Unity
         /// <param name="p_Extrude">Extrude amount</param>
         /// <param name="p_Type">Sprite mesh type</param>
         /// <returns></returns>
-        public static Sprite CreateFromTexture( Texture2D       p_Texture,
-                                                float           p_PixelsPerUnit = 100.0f,
-                                                Vector2         p_Pivot         = default,
-                                                uint            p_Extrude       = 0,
-                                                SpriteMeshType  p_Type          = SpriteMeshType.FullRect,
-                                                Vector4         p_Borders       = default)
+        public static Sprite CreateFromTexture(
+            Texture2D      p_Texture,
+            float          p_PixelsPerUnit = 100.0f,
+            Vector2        p_Pivot         = default,
+            uint           p_Extrude       = 0,
+            SpriteMeshType p_Type          = SpriteMeshType.FullRect,
+            Vector4        p_Borders       = default)
         {
             if (p_Texture != null && p_Texture)
             {
-                var l_Sprite = UnityEngine.Sprite.Create(p_Texture, new Rect(0, 0, p_Texture.width, p_Texture.height), p_Pivot, p_PixelsPerUnit, p_Extrude, p_Type, p_Borders);
+                var l_Sprite = Sprite.Create(p_Texture, new Rect(0, 0, p_Texture.width, p_Texture.height), p_Pivot,
+                                             p_PixelsPerUnit, p_Extrude, p_Type, p_Borders);
                 l_Sprite.texture.wrapMode = TextureWrapMode.Clamp;
 
                 return l_Sprite;
@@ -35,6 +37,7 @@ namespace CP_SDK.Unity
 
             return null;
         }
+
         /// <returns></returns>
         /// <summary>
         /// Create sprite from raw bytes
@@ -46,13 +49,16 @@ namespace CP_SDK.Unity
         /// <param name="p_Type">Sprite mesh type</param>
         /// <param name="p_Borders">Borders</param>
         /// <returns></returns>
-        public static Sprite CreateFromRaw( byte[]          p_Bytes,
-                                            float           p_PixelsPerUnit = 100.0f,
-                                            Vector2         p_Pivot         = default,
-                                            uint            p_Extrude       = 0,
-                                            SpriteMeshType  p_Type          = SpriteMeshType.FullRect,
-                                            Vector4         p_Borders       = default)
-            => CreateFromTexture(Texture2DU.CreateFromRaw(p_Bytes), p_PixelsPerUnit, p_Pivot, p_Extrude, p_Type, p_Borders);
+        public static Sprite CreateFromRaw(
+            byte[]         p_Bytes,
+            float          p_PixelsPerUnit = 100.0f,
+            Vector2        p_Pivot         = default,
+            uint           p_Extrude       = 0,
+            SpriteMeshType p_Type          = SpriteMeshType.FullRect,
+            Vector4        p_Borders       = default)
+            => CreateFromTexture(Texture2DU.CreateFromRaw(p_Bytes), p_PixelsPerUnit, p_Pivot, p_Extrude, p_Type,
+                                 p_Borders);
+
         /// <summary>
         /// Create from raw threaded
         /// </summary>
@@ -63,15 +69,16 @@ namespace CP_SDK.Unity
         /// <param name="p_Extrude">Extrude amount</param>
         /// <param name="p_Type">Sprite mesh type</param>
         /// <param name="p_Borders">Borders</param>
-        public static void CreateFromRawThreaded(byte[]          p_Bytes,
-                                                 Action<Sprite>  p_Callback,
-                                                 float           p_PixelsPerUnit = 100.0f,
-                                                 Vector2         p_Pivot         = default,
-                                                 uint            p_Extrude       = 0,
-                                                 SpriteMeshType  p_Type          = SpriteMeshType.FullRect,
-                                                 Vector4         p_Borders       = default)
+        public static void CreateFromRawThreaded(
+            byte[]         p_Bytes,
+            Action<Sprite> p_Callback,
+            float          p_PixelsPerUnit = 100.0f,
+            Vector2        p_Pivot         = default,
+            uint           p_Extrude       = 0,
+            SpriteMeshType p_Type          = SpriteMeshType.FullRect,
+            Vector4        p_Borders       = default)
         {
-            Texture2DU.CreateFromRawEx(p_Bytes, (p_Texture) =>
+            Texture2DU.CreateFromRawEx(p_Bytes, p_Texture =>
             {
                 var l_Sprite = null as Sprite;
                 if (p_Texture != null)

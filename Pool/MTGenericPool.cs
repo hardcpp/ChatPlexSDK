@@ -19,6 +19,7 @@ namespace CP_SDK.Pool
         /// <returns></returns>
         public static T Get()
             => s_Pool.Get();
+
         /// <summary>
         /// Release an element
         /// </summary>

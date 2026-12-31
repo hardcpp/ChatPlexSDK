@@ -5,7 +5,7 @@ namespace CP_SDK.Animation.APNG
     internal class Helper
     {
         /// <summary>
-        ///     Convert big-endian to little-endian or reserve
+        /// Convert big-endian to little-endian or reserve
         /// </summary>
         internal static byte[] ConvertEndian(byte[] i)
         {
@@ -18,32 +18,24 @@ namespace CP_SDK.Animation.APNG
         }
 
         /// <summary>
-        ///     Convert big-endian to little-endian or reserve
+        /// Convert big-endian to little-endian or reserve
         /// </summary>
-        internal static int ConvertEndian(int i)
-        {
-            return BitConverter.ToInt32(ConvertEndian(BitConverter.GetBytes(i)), 0);
-        }
+        internal static int ConvertEndian(int i) => BitConverter.ToInt32(ConvertEndian(BitConverter.GetBytes(i)), 0);
 
         /// <summary>
-        ///     Convert big-endian to little-endian or reserve
+        /// Convert big-endian to little-endian or reserve
         /// </summary>
-        internal static uint ConvertEndian(uint i)
-        {
-            return BitConverter.ToUInt32(ConvertEndian(BitConverter.GetBytes(i)), 0);
-        }
+        internal static uint ConvertEndian(uint i) => BitConverter.ToUInt32(ConvertEndian(BitConverter.GetBytes(i)), 0);
 
 
         /// <summary>
-        ///     Convert big-endian to little-endian or reserve
+        /// Convert big-endian to little-endian or reserve
         /// </summary>
-        internal static UInt16 ConvertEndian(UInt16 i)
-        {
-            return BitConverter.ToUInt16(ConvertEndian(BitConverter.GetBytes(i)), 0);
-        }
+        internal static ushort ConvertEndian(ushort i)
+            => BitConverter.ToUInt16(ConvertEndian(BitConverter.GetBytes(i)), 0);
 
         /// <summary>
-        ///     Compare two byte array
+        /// Compare two byte array
         /// </summary>
         public static bool IsBytesEqual(byte[] byte1, byte[] byte2)
         {
@@ -55,6 +47,7 @@ namespace CP_SDK.Animation.APNG
                 if (byte1[i] != byte2[i])
                     return false;
             }
+
             return true;
         }
     }

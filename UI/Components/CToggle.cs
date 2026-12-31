@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Xml;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,9 +9,9 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CToggle : MonoBehaviour
     {
-        public abstract RectTransform RTransform    { get; }
-        public abstract LayoutElement LElement      { get; }
-        public abstract Toggle        Toggle        { get; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
+        public abstract Toggle        Toggle     { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -47,6 +46,7 @@ namespace CP_SDK.UI.Components
             Toggle.interactable = p_Interactable;
             return this;
         }
+
         /// <summary>
         /// Set value
         /// </summary>

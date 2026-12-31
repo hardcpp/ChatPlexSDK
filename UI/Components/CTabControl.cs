@@ -9,8 +9,8 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CTabControl : MonoBehaviour
     {
-        public abstract RectTransform       RTransform  { get; }
-        public abstract LayoutElement       LElement    { get; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -42,6 +42,7 @@ namespace CP_SDK.UI.Components
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
         public abstract CTabControl SetActiveTab(int p_Index, bool p_Notify = true);
+
         /// <summary>
         /// Set tabs
         /// </summary>

@@ -7,10 +7,10 @@ namespace CP_SDK.Unity.OpenType
     /// </summary>
     public class OpenTypeCollection
     {
-        private CollectionHeader            m_Header;
-        private bool                        m_LazyLoad;
-        private OpenTypeCollectionReader    m_Reader;
-        private OpenTypeFont[]              m_Fonts;
+        private readonly CollectionHeader         m_Header;
+        private readonly bool                     m_LazyLoad;
+        private readonly OpenTypeCollectionReader m_Reader;
+        private          OpenTypeFont[]           m_Fonts;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -23,8 +23,8 @@ namespace CP_SDK.Unity.OpenType
         public OpenTypeCollection(OpenTypeCollectionReader p_Reader, bool p_LazyLoad = true)
             : this(p_Reader.ReadCollectionHeader(), p_Reader, p_LazyLoad)
         {
-
         }
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -33,9 +33,9 @@ namespace CP_SDK.Unity.OpenType
         /// <param name="p_LazyLoad">Lazy loading?</param>
         public OpenTypeCollection(CollectionHeader p_Header, OpenTypeCollectionReader p_Reader, bool p_LazyLoad = true)
         {
-            m_Header    = p_Header;
-            m_LazyLoad  = p_LazyLoad;
-            m_Reader    = p_Reader;
+            m_Header   = p_Header;
+            m_LazyLoad = p_LazyLoad;
+            m_Reader   = p_Reader;
 
             if (!p_LazyLoad)
                 m_Fonts = m_Reader.ReadFonts(m_Header, m_LazyLoad);

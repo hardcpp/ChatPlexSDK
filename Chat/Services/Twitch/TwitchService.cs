@@ -1,15 +1,21 @@
-﻿using CP_SDK.Chat.Interfaces;
-using CP_SDK.Chat.Models.Twitch;
-using CP_SDK.Unity.Extensions;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Net.WebSockets;
 using System.Reflection;
+using System.Text;
 using System.Threading.Tasks;
+using CP_SDK_WebSocketSharp.Net;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Chat.Models.Twitch;
+using CP_SDK.Network;
+using CP_SDK.Unity.Extensions;
 using UnityEngine;
+using Random = System.Random;
+using Resources = CP_SDK.Misc.Resources;
+using Time = CP_SDK.Misc.Time;
 
 namespace CP_SDK.Chat.Services.Twitch
 {
@@ -24,13 +30,16 @@ namespace CP_SDK.Chat.Services.Twitch
         ////////////////////////////////////////////////////////////////////////////
 
         public string DisplayName { get; } = "Twitch";
-        public Color AccentColor { get; } = ColorU.WithAlpha("#9147FF", 0.75f);
+        public Color  AccentColor { get; } = ColorU.WithAlpha("#9147FF", 0.75f);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public ReadOnlyCollection<(IChatService, IChatChannel)> Channels => m_Channels.Select(x => (this as IChatService, x.Value as IChatChannel)).ToList().AsReadOnly();
-        public ConcurrentDictionary<string, TwitchChannel> _ChannelsRaw => m_Channels;
+        public ReadOnlyCollection<(IChatService, IChatChannel)> Channels => _ChannelsRaw
+            .Select(x => (this as IChatService, x.Value as IChatChannel)).ToList().AsReadOnly();
+
+        public ConcurrentDictionary<string, TwitchChannel> _ChannelsRaw { get; } =
+            new ConcurrentDictionary<string, TwitchChannel>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -39,18 +48,21 @@ namespace CP_SDK.Chat.Services.Twitch
         /// OAuth token
         /// </summary>
         public string OAuthToken => m_TokenChat;
+
         /// <summary>
         /// OAuth token API
         /// </summary>
         public string OAuthTokenAPI => m_TokenChannel;
+
         /// <summary>
         /// Helix API instance
         /// </summary>
-        public TwitchHelix HelixAPI { get; private set; } = null;
+        public TwitchHelix HelixAPI { get; }
+
         /// <summary>
         /// EventSub instance
         /// </summary>
-        public TwitchEventSub EventSub { get; private set; } = null;
+        public TwitchEventSub EventSub { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -58,7 +70,7 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <summary>
         /// Required token scopes
         /// </summary>
-        public IReadOnlyList<string> RequiredTokenScopes = new List<string>()
+        public IReadOnlyList<string> RequiredTokenScopes = new List<string>
         {
             "bits:read",
             "channel:manage:broadcast",
@@ -84,33 +96,41 @@ namespace CP_SDK.Chat.Services.Twitch
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private string m_TokenChat          => string.IsNullOrEmpty(TwitchSettingsConfig.Instance.TokenChat) ? "" : TwitchSettingsConfig.Instance.TokenChat;
-        private string m_TokenChannel       => string.IsNullOrEmpty(TwitchSettingsConfig.Instance.TokenChannel) ? m_TokenChat : TwitchSettingsConfig.Instance.TokenChannel;
+        private string m_TokenChat => string.IsNullOrEmpty(TwitchSettingsConfig.Instance.TokenChat)
+            ? ""
+            : TwitchSettingsConfig.Instance.TokenChat;
+
+        private string m_TokenChannel => string.IsNullOrEmpty(TwitchSettingsConfig.Instance.TokenChannel)
+            ? m_TokenChat
+            : TwitchSettingsConfig.Instance.TokenChannel;
+
         private string m_TokenChatCache;
         private string m_TokenChannelCache;
 
-        private bool                    m_IsStarted                 = false;
-        private TwitchMessageParser     m_MessageParser;
-        private TwitchDataProvider      m_DataProvider;
-        private Network.WebSocketClient m_IRCWebSocket;
-        private TwitchEventSub          Eventsub;
-        private DateTime                m_LastResetTime             = DateTime.UtcNow;
-        private DateTime                m_LastIRCSubPing            = DateTime.UtcNow;
-        private Task                    m_ProcessQueuedMessagesTask = null;
-        private Task                    m_UpdateHelixTask           = null;
-        private object                  m_MessageReceivedLock       = new object();
-        private object                  m_InitLock                  = new object();
+        private          bool                m_IsStarted;
+        private readonly TwitchMessageParser m_MessageParser;
+        private readonly TwitchDataProvider  m_DataProvider;
+        private readonly WebSocketClient     m_IRCWebSocket;
+        private          TwitchEventSub      Eventsub;
+        private          DateTime            m_LastResetTime  = DateTime.UtcNow;
+        private          DateTime            m_LastIRCSubPing = DateTime.UtcNow;
+        private          Task                m_ProcessQueuedMessagesTask;
+        private          Task                m_UpdateHelixTask;
+        private readonly object              m_MessageReceivedLock = new object();
+        private readonly object              m_InitLock            = new object();
 
-        private TwitchUser              m_LoggedInUser = null;
-        private string                  m_LoggedInUsername;
+        private TwitchUser m_LoggedInUser;
+        private string     m_LoggedInUsername;
 
-        private List<TwitchMessage>     m_MessageReceivedParsingBuffer  = new List<TwitchMessage>(10);
-        private ConcurrentQueue<string> m_TextMessageQueue              = new ConcurrentQueue<string>();
-        private int                     m_CurrentSentMessageCount       = 0;
+        private readonly List<TwitchMessage>     m_MessageReceivedParsingBuffer = new List<TwitchMessage>(10);
+        private readonly ConcurrentQueue<string> m_TextMessageQueue             = new ConcurrentQueue<string>();
+        private          int                     m_CurrentSentMessageCount;
 
-        private ConcurrentDictionary<string, TwitchChannel>     m_Channels      = new ConcurrentDictionary<string, TwitchChannel>();
-        private ConcurrentDictionary<string, TwitchTempChannel> m_TempChannels  = new ConcurrentDictionary<string, TwitchTempChannel>();
-        private ConcurrentDictionary<string, TwitchUser>        m_Users         = new ConcurrentDictionary<string, TwitchUser>();
+        private readonly ConcurrentDictionary<string, TwitchTempChannel> m_TempChannels =
+            new ConcurrentDictionary<string, TwitchTempChannel>();
+
+        private readonly ConcurrentDictionary<string, TwitchUser> m_Users =
+            new ConcurrentDictionary<string, TwitchUser>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -130,13 +150,13 @@ namespace CP_SDK.Chat.Services.Twitch
             HelixAPI.OnTokenValidate += HelixAPI_OnTokenValidate;
 
             /// IRC web socket
-            m_IRCWebSocket = new Network.WebSocketClient();
-            m_IRCWebSocket.OnOpen               += IRCSocket_OnOpen;
-            m_IRCWebSocket.OnClose              += IRCSocket_OnClose;
-            m_IRCWebSocket.OnError              += IRCSocket_OnError;
-            m_IRCWebSocket.OnMessageReceived    += IRCSocket_OnMessageReceived;
+            m_IRCWebSocket                   =  new WebSocketClient();
+            m_IRCWebSocket.OnOpen            += IRCSocket_OnOpen;
+            m_IRCWebSocket.OnClose           += IRCSocket_OnClose;
+            m_IRCWebSocket.OnError           += IRCSocket_OnError;
+            m_IRCWebSocket.OnMessageReceived += IRCSocket_OnMessageReceived;
 
-            EventSub  = new TwitchEventSub(this);
+            EventSub = new TwitchEventSub(this);
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -154,11 +174,11 @@ namespace CP_SDK.Chat.Services.Twitch
                     m_IsStarted = true;
 
                     m_ProcessQueuedMessagesTask = Task.Run(ProcessQueuedMessages);
-                    m_UpdateHelixTask = Task.Run(UpdateHelix);
+                    m_UpdateHelixTask           = Task.Run(UpdateHelix);
 
                     /// Cache OAuth token
-                    m_TokenChatCache       = m_TokenChat;
-                    m_TokenChannelCache    = m_TokenChannel;
+                    m_TokenChatCache    = m_TokenChat;
+                    m_TokenChannelCache = m_TokenChannel;
 
                     HelixAPI.OnTokenChanged(m_TokenChannel);
 
@@ -166,6 +186,7 @@ namespace CP_SDK.Chat.Services.Twitch
                 }
             }
         }
+
         /// <summary>
         /// Stop the service
         /// </summary>
@@ -193,17 +214,18 @@ namespace CP_SDK.Chat.Services.Twitch
                 EventSub.Disconnect();
                 m_IRCWebSocket.Disconnect();
 
-                foreach (var l_Channel in m_Channels)
+                foreach (KeyValuePair<string, TwitchChannel> l_Channel in _ChannelsRaw)
                 {
                     m_DataProvider.TryReleaseChannelResources(l_Channel.Value);
                     ChatPlexSDK.Logger.Info($"Removed channel {l_Channel.Value.Id} from the channel list.");
                     m_OnLiveStatusUpdatedCallbacks?.InvokeAll(this, l_Channel.Value, false, 0);
                     m_OnLeaveRoomCallbacks?.InvokeAll(this, l_Channel.Value);
                 }
-                m_Channels.Clear();
 
-                m_LoggedInUser      = null;
-                m_LoggedInUsername  = null;
+                _ChannelsRaw.Clear();
+
+                m_LoggedInUser     = null;
+                m_LoggedInUsername = null;
             }
         }
 
@@ -213,10 +235,7 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <summary>
         /// Recache emotes
         /// </summary>
-        public void RecacheEmotes()
-        {
-            OnCredentialsUpdated(true);
-        }
+        public void RecacheEmotes() => OnCredentialsUpdated(true);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -227,55 +246,82 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <returns></returns>
         public string WebPageHTMLForm()
         {
-            var l_ChannelList = TwitchSettingsConfig.Instance.Channels;
-            var l_Content     = System.Text.Encoding.UTF8.GetString(Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK.Chat.Services.Twitch.TwitchHTMLForm.html"));
+            TwitchSettingsConfig._Channel[] l_ChannelList = TwitchSettingsConfig.Instance.Channels;
+            string l_Content = Encoding.UTF8.GetString(
+                Resources.FromRelPath(Assembly.GetExecutingAssembly(),
+                                      "CP_SDK.Chat.Services.Twitch.TwitchHTMLForm.html"));
 
-            l_Content = l_Content.Replace("{TWITCH_CLIENTID}",          TWITCH_CLIENT_ID);
-            l_Content = l_Content.Replace("{TWITCH_SCOPES}",            string.Join("+", RequiredTokenScopes));
+            l_Content = l_Content.Replace("{TWITCH_CLIENTID}", TWITCH_CLIENT_ID);
+            l_Content = l_Content.Replace("{TWITCH_SCOPES}",   string.Join("+", RequiredTokenScopes));
 
-            l_Content = l_Content.Replace("{TWITCH_TOKENCHAT}",         TwitchSettingsConfig.Instance.TokenChat);
-            l_Content = l_Content.Replace("{TWITCH_SHOW_ADVANCED}",     !string.IsNullOrEmpty(TwitchSettingsConfig.Instance.TokenChannel) ? "checked" : "");
-            l_Content = l_Content.Replace("{TWITCH_TOKENCHANNEL}",      TwitchSettingsConfig.Instance.TokenChannel);
+            l_Content = l_Content.Replace("{TWITCH_TOKENCHAT}", TwitchSettingsConfig.Instance.TokenChat);
+            l_Content = l_Content.Replace("{TWITCH_SHOW_ADVANCED}",
+                                          !string.IsNullOrEmpty(TwitchSettingsConfig.Instance.TokenChannel)
+                                              ? "checked"
+                                              : "");
+            l_Content = l_Content.Replace("{TWITCH_TOKENCHANNEL}", TwitchSettingsConfig.Instance.TokenChannel);
 
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL1}",          l_ChannelList.Length >= 1                                 ? l_ChannelList[0].Name : "");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL2}",          l_ChannelList.Length >= 2                                 ? l_ChannelList[1].Name : "");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL3}",          l_ChannelList.Length >= 3                                 ? l_ChannelList[2].Name : "");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL4}",          l_ChannelList.Length >= 4                                 ? l_ChannelList[3].Name : "");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL5}",          l_ChannelList.Length >= 5                                 ? l_ChannelList[4].Name : "");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL1}", l_ChannelList.Length >= 1 ? l_ChannelList[0].Name : "");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL2}", l_ChannelList.Length >= 2 ? l_ChannelList[1].Name : "");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL3}", l_ChannelList.Length >= 3 ? l_ChannelList[2].Name : "");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL4}", l_ChannelList.Length >= 4 ? l_ChannelList[3].Name : "");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL5}", l_ChannelList.Length >= 5 ? l_ChannelList[4].Name : "");
 
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL1_SEND}",     l_ChannelList.Length >= 1 ? (l_ChannelList[0].CanSendMessages ? "checked" : "") : "checked");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL2_SEND}",     l_ChannelList.Length >= 2 ? (l_ChannelList[1].CanSendMessages ? "checked" : "") : "checked");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL3_SEND}",     l_ChannelList.Length >= 3 ? (l_ChannelList[2].CanSendMessages ? "checked" : "") : "checked");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL4_SEND}",     l_ChannelList.Length >= 4 ? (l_ChannelList[3].CanSendMessages ? "checked" : "") : "checked");
-            l_Content = l_Content.Replace("{TWITCH_CHANNEL5_SEND}",     l_ChannelList.Length >= 5 ? (l_ChannelList[4].CanSendMessages ? "checked" : "") : "checked");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL1_SEND}",
+                                          l_ChannelList.Length >= 1
+                                              ? l_ChannelList[0].CanSendMessages ? "checked" : ""
+                                              : "checked");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL2_SEND}",
+                                          l_ChannelList.Length >= 2
+                                              ? l_ChannelList[1].CanSendMessages ? "checked" : ""
+                                              : "checked");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL3_SEND}",
+                                          l_ChannelList.Length >= 3
+                                              ? l_ChannelList[2].CanSendMessages ? "checked" : ""
+                                              : "checked");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL4_SEND}",
+                                          l_ChannelList.Length >= 4
+                                              ? l_ChannelList[3].CanSendMessages ? "checked" : ""
+                                              : "checked");
+            l_Content = l_Content.Replace("{TWITCH_CHANNEL5_SEND}",
+                                          l_ChannelList.Length >= 5
+                                              ? l_ChannelList[4].CanSendMessages ? "checked" : ""
+                                              : "checked");
 
             return l_Content;
         }
+
         /// <summary>
         /// Web page HTML content
         /// </summary>
         /// <returns></returns>
         public string WebPageHTML()
-            => System.Text.Encoding.UTF8.GetString(Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK.Chat.Services.Twitch.TwitchHTML.html"));
+            => Encoding.UTF8.GetString(Resources.FromRelPath(Assembly.GetExecutingAssembly(),
+                                                             "CP_SDK.Chat.Services.Twitch.TwitchHTML.html"));
+
         /// <summary>
         /// Web page javascript content
         /// </summary>
         /// <returns></returns>
         public string WebPageJS()
-            => System.Text.Encoding.UTF8.GetString(Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK.Chat.Services.Twitch.TwitchJS.js"));
+            => Encoding.UTF8.GetString(
+                Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK.Chat.Services.Twitch.TwitchJS.js"));
+
         /// <summary>
         /// Web page javascript content
         /// </summary>
         /// <returns></returns>
         public string WebPageJSValidate()
-            => System.Text.Encoding.UTF8.GetString(Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK.Chat.Services.Twitch.TwitchJSValidate.js"));
+            => Encoding.UTF8.GetString(Resources.FromRelPath(Assembly.GetExecutingAssembly(),
+                                                             "CP_SDK.Chat.Services.Twitch.TwitchJSValidate.js"));
+
         /// <summary>
         /// On web page post data
         /// </summary>
         /// <param name="p_PostData">Post data</param>
         public void WebPageOnPost(Dictionary<string, string> p_PostData)
         {
-            var l_NewTwitchChannels = new List<(string, bool)>()
+            var l_NewTwitchChannels = new List<(string, bool)>
             {
                 (string.Empty, false),
                 (string.Empty, false),
@@ -284,40 +330,36 @@ namespace CP_SDK.Chat.Services.Twitch
                 (string.Empty, false)
             };
 
-            foreach (var l_Data in p_PostData)
+            foreach (KeyValuePair<string, string> l_Data in p_PostData)
             {
                 switch (l_Data.Key)
                 {
                     case "twitch_tokenchat":
-                        var l_NewTwitchTokenChat = new string(CP_SDK_WebSocketSharp.Net.HttpUtility.UrlDecode(l_Data.Value.Trim()).Where(c => !char.IsControl(c)).ToArray());
+                        string l_NewTwitchTokenChat =
+                            new string(HttpUtility.UrlDecode(l_Data.Value.Trim()).Where(c => !char.IsControl(c))
+                                           .ToArray());
 
 
                         TwitchSettingsConfig.Instance.TokenChat = l_NewTwitchTokenChat.StartsWith("oauth:")
-                                                        ?
-                                                            l_NewTwitchTokenChat
-                                                        :
-                                                            !string.IsNullOrEmpty(l_NewTwitchTokenChat)
-                                                            ?
-                                                                $"oauth:{l_NewTwitchTokenChat}"
-                                                            :
-                                                                ""
-                                                        ;
+                                ? l_NewTwitchTokenChat
+                                : !string.IsNullOrEmpty(l_NewTwitchTokenChat)
+                                    ? $"oauth:{l_NewTwitchTokenChat}"
+                                    : ""
+                            ;
                         break;
 
                     case "twitch_tokenchannel":
-                        var l_NewTwitchTokenChannel = new string(CP_SDK_WebSocketSharp.Net.HttpUtility.UrlDecode(l_Data.Value.Trim()).Where(c => !char.IsControl(c)).ToArray());
+                        string l_NewTwitchTokenChannel =
+                            new string(HttpUtility.UrlDecode(l_Data.Value.Trim()).Where(c => !char.IsControl(c))
+                                           .ToArray());
 
 
                         TwitchSettingsConfig.Instance.TokenChannel = l_NewTwitchTokenChannel.StartsWith("oauth:")
-                                                        ?
-                                                            l_NewTwitchTokenChannel
-                                                        :
-                                                            !string.IsNullOrEmpty(l_NewTwitchTokenChannel)
-                                                            ?
-                                                                $"oauth:{l_NewTwitchTokenChannel}"
-                                                            :
-                                                                ""
-                                                        ;
+                                ? l_NewTwitchTokenChannel
+                                : !string.IsNullOrEmpty(l_NewTwitchTokenChannel)
+                                    ? $"oauth:{l_NewTwitchTokenChannel}"
+                                    : ""
+                            ;
                         break;
 
                     case "twitch_channel1":
@@ -325,13 +367,19 @@ namespace CP_SDK.Chat.Services.Twitch
                     case "twitch_channel3":
                     case "twitch_channel4":
                     case "twitch_channel5":
-                        var l_Value = new string(l_Data.Value.ToLower().Trim().Where(c => !char.IsControl(c)).ToArray());
+                        string l_Value =
+                            new string(l_Data.Value.ToLower().Trim().Where(c => !char.IsControl(c)).ToArray());
 
-                        if (l_Data.Key == "twitch_channel1") l_NewTwitchChannels[0] = (l_Value, l_NewTwitchChannels[0].Item2);
-                        if (l_Data.Key == "twitch_channel2") l_NewTwitchChannels[1] = (l_Value, l_NewTwitchChannels[1].Item2);
-                        if (l_Data.Key == "twitch_channel3") l_NewTwitchChannels[2] = (l_Value, l_NewTwitchChannels[2].Item2);
-                        if (l_Data.Key == "twitch_channel4") l_NewTwitchChannels[3] = (l_Value, l_NewTwitchChannels[3].Item2);
-                        if (l_Data.Key == "twitch_channel5") l_NewTwitchChannels[4] = (l_Value, l_NewTwitchChannels[4].Item2);
+                        if (l_Data.Key == "twitch_channel1")
+                            l_NewTwitchChannels[0] = (l_Value, l_NewTwitchChannels[0].Item2);
+                        if (l_Data.Key == "twitch_channel2")
+                            l_NewTwitchChannels[1] = (l_Value, l_NewTwitchChannels[1].Item2);
+                        if (l_Data.Key == "twitch_channel3")
+                            l_NewTwitchChannels[2] = (l_Value, l_NewTwitchChannels[2].Item2);
+                        if (l_Data.Key == "twitch_channel4")
+                            l_NewTwitchChannels[3] = (l_Value, l_NewTwitchChannels[3].Item2);
+                        if (l_Data.Key == "twitch_channel5")
+                            l_NewTwitchChannels[4] = (l_Value, l_NewTwitchChannels[4].Item2);
                         break;
 
                     case "twitch_channel1send":
@@ -339,14 +387,19 @@ namespace CP_SDK.Chat.Services.Twitch
                     case "twitch_channel3send":
                     case "twitch_channel4send":
                     case "twitch_channel5send":
-                        var l_PostValue = l_Data.Value.ToLower().Trim();
-                        var l_Value2    = l_PostValue == "true" || l_PostValue == "on" || l_PostValue == "1";
+                        string l_PostValue = l_Data.Value.ToLower().Trim();
+                        bool   l_Value2    = l_PostValue == "true" || l_PostValue == "on" || l_PostValue == "1";
 
-                        if (l_Data.Key == "twitch_channel1send") l_NewTwitchChannels[0] = (l_NewTwitchChannels[0].Item1, l_Value2);
-                        if (l_Data.Key == "twitch_channel2send") l_NewTwitchChannels[1] = (l_NewTwitchChannels[1].Item1, l_Value2);
-                        if (l_Data.Key == "twitch_channel3send") l_NewTwitchChannels[2] = (l_NewTwitchChannels[2].Item1, l_Value2);
-                        if (l_Data.Key == "twitch_channel4send") l_NewTwitchChannels[3] = (l_NewTwitchChannels[3].Item1, l_Value2);
-                        if (l_Data.Key == "twitch_channel5send") l_NewTwitchChannels[4] = (l_NewTwitchChannels[4].Item1, l_Value2);
+                        if (l_Data.Key == "twitch_channel1send")
+                            l_NewTwitchChannels[0] = (l_NewTwitchChannels[0].Item1, l_Value2);
+                        if (l_Data.Key == "twitch_channel2send")
+                            l_NewTwitchChannels[1] = (l_NewTwitchChannels[1].Item1, l_Value2);
+                        if (l_Data.Key == "twitch_channel3send")
+                            l_NewTwitchChannels[2] = (l_NewTwitchChannels[2].Item1, l_Value2);
+                        if (l_Data.Key == "twitch_channel4send")
+                            l_NewTwitchChannels[3] = (l_NewTwitchChannels[3].Item1, l_Value2);
+                        if (l_Data.Key == "twitch_channel5send")
+                            l_NewTwitchChannels[4] = (l_NewTwitchChannels[4].Item1, l_Value2);
                         break;
                 }
             }
@@ -355,7 +408,11 @@ namespace CP_SDK.Chat.Services.Twitch
             {
                 TwitchSettingsConfig.Instance.Channels = l_NewTwitchChannels
                     .Where(x => !string.IsNullOrEmpty(x.Item1))
-                    .Select(x => new TwitchSettingsConfig._Channel() { Name = x.Item1, CanSendMessages = x.Item2 })
+                    .Select(x => new TwitchSettingsConfig._Channel
+                    {
+                        Name            = x.Item1,
+                        CanSendMessages = x.Item2
+                    })
                     .Distinct()
                     .ToArray();
 
@@ -364,7 +421,8 @@ namespace CP_SDK.Chat.Services.Twitch
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error("[CP_SDK.Chat.Services.Twitch][TwitchService.WebPageOnPost] An exception occurred while updating config");
+                ChatPlexSDK.Logger.Error(
+                    "[CP_SDK.Chat.Services.Twitch][TwitchService.WebPageOnPost] An exception occurred while updating config");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -382,10 +440,10 @@ namespace CP_SDK.Chat.Services.Twitch
                 return;
 
             /// Restart if OAuth token is different
-            if (p_Force || (m_TokenChat != m_TokenChatCache || m_TokenChannel != m_TokenChannelCache))
+            if (p_Force || m_TokenChat != m_TokenChatCache || m_TokenChannel != m_TokenChannelCache)
             {
-                m_TokenChatCache       = m_TokenChat;
-                m_TokenChannelCache    = m_TokenChannel;
+                m_TokenChatCache    = m_TokenChat;
+                m_TokenChannelCache = m_TokenChannel;
 
                 Stop();
                 Start();
@@ -393,19 +451,21 @@ namespace CP_SDK.Chat.Services.Twitch
             /// Join / Leave missing channels
             else
             {
-                var l_ChannelList = TwitchSettingsConfig.Instance.Channels;
-                foreach (var l_ChannelToJoin in l_ChannelList)
+                TwitchSettingsConfig._Channel[] l_ChannelList = TwitchSettingsConfig.Instance.Channels;
+                foreach (TwitchSettingsConfig._Channel l_ChannelToJoin in l_ChannelList)
                 {
-                    if (!m_Channels.ContainsKey(l_ChannelToJoin.Name))
+                    if (!_ChannelsRaw.ContainsKey(l_ChannelToJoin.Name))
                         JoinChannel(l_ChannelToJoin.Name);
                 }
 
                 if (l_ChannelList.Length == 0)
-                    m_OnSystemMessageCallbacks?.InvokeAll(this, "<b><color=red>No channel configured, messages won't be displayed</color></b>");
+                    m_OnSystemMessageCallbacks?.InvokeAll(
+                        this, "<b><color=red>No channel configured, messages won't be displayed</color></b>");
 
-                foreach (var l_Channel in m_Channels)
+                foreach (KeyValuePair<string, TwitchChannel> l_Channel in _ChannelsRaw)
                 {
-                    var l_ChannelConfig = l_ChannelList.FirstOrDefault(x => x.Name == l_Channel.Key);
+                    TwitchSettingsConfig._Channel l_ChannelConfig =
+                        l_ChannelList.FirstOrDefault(x => x.Name == l_Channel.Key);
 
                     if (l_ChannelConfig == null)
                         PartChannel(l_Channel.Key);
@@ -414,6 +474,7 @@ namespace CP_SDK.Chat.Services.Twitch
                 }
             }
         }
+
         /// <summary>
         /// On Helix token validate
         /// </summary>
@@ -426,18 +487,20 @@ namespace CP_SDK.Chat.Services.Twitch
                 EventSub.Connect();
                 m_IRCWebSocket.Connect("wss://irc-ws.chat.twitch.tv:443");
 
-                foreach (var l_Scope in RequiredTokenScopes)
+                foreach (string l_Scope in RequiredTokenScopes)
                 {
                     if (p_Result.scopes.Contains(l_Scope, StringComparer.InvariantCultureIgnoreCase))
                         continue;
 
-                    m_OnSystemMessageCallbacks?.InvokeAll(this, $"<color=yellow>Your Twitch token is missing permission <b>{l_Scope}</b>, some features may not work, please update your token!");
+                    m_OnSystemMessageCallbacks?.InvokeAll(
+                        this,
+                        $"<color=yellow>Your Twitch token is missing permission <b>{l_Scope}</b>, some features may not work, please update your token!");
                 }
             }
             else
-            {
-                m_OnSystemMessageCallbacks?.InvokeAll(this, "<color=red><b>Your Twitch token is invalid/expired</b>, please update it to make the chat work!");
-            }
+                m_OnSystemMessageCallbacks?.InvokeAll(
+                    this,
+                    "<color=red><b>Your Twitch token is invalid/expired</b>, please update it to make the chat work!");
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -453,7 +516,7 @@ namespace CP_SDK.Chat.Services.Twitch
 
             while (m_IsStarted)
             {
-                var l_UtcNow = DateTime.UtcNow;
+                DateTime l_UtcNow = DateTime.UtcNow;
 
                 if ((l_UtcNow - m_LastIRCSubPing).TotalSeconds >= 60)
                 {
@@ -473,19 +536,17 @@ namespace CP_SDK.Chat.Services.Twitch
                 if ((l_UtcNow - m_LastResetTime).TotalSeconds >= 30)
                 {
                     m_CurrentSentMessageCount = 0;
-                    m_LastResetTime = l_UtcNow;
+                    m_LastResetTime           = l_UtcNow;
                 }
 
                 if (m_CurrentSentMessageCount >= 20)
                 {
                     float l_RemainingMilliseconds = (float)(30000 - (l_UtcNow - m_LastResetTime).TotalMilliseconds);
                     if (l_RemainingMilliseconds > 0)
-                    {
                         await Task.Delay((int)l_RemainingMilliseconds).ConfigureAwait(false);
-                    }
                 }
 
-                if (m_TextMessageQueue.TryDequeue(out var l_Message))
+                if (m_TextMessageQueue.TryDequeue(out string l_Message))
                 {
                     SendRawMessage(l_Message, true);
                     m_CurrentSentMessageCount++;
@@ -494,6 +555,7 @@ namespace CP_SDK.Chat.Services.Twitch
                 await Task.Delay(100).ConfigureAwait(false);
             }
         }
+
         /// <summary>
         /// Update helix task
         /// </summary>
@@ -523,14 +585,12 @@ namespace CP_SDK.Chat.Services.Twitch
             ChatPlexSDK.Logger.Info($"Trying to join channel #{p_Channel}");
             SendRawMessage($"JOIN #{p_Channel.ToLower()}");
         }
+
         /// <summary>
         /// Leave channel
         /// </summary>
         /// <param name="p_Channel">Name of the channel</param>
-        private void PartChannel(string p_Channel)
-        {
-            SendRawMessage($"PART #{p_Channel.ToLower()}");
-        }
+        private void PartChannel(string p_Channel) => SendRawMessage($"PART #{p_Channel.ToLower()}");
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -542,24 +602,29 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <param name="p_Message">The text message to be sent</param>
         public void SendTextMessage(IChatChannel p_Channel, string p_Message)
         {
-            if (!(p_Channel is TwitchChannel l_TwitchChannel) || !l_TwitchChannel.CanSendMessages || m_LoggedInUser == null)
+            if (!(p_Channel is TwitchChannel l_TwitchChannel) || !l_TwitchChannel.CanSendMessages ||
+                m_LoggedInUser == null)
                 return;
 
             if (TwitchIRCLegacyCommandEmulator.Intercept(this, p_Channel, p_Message))
                 return;
 
-            string l_MessageID  = System.Guid.NewGuid().ToString();
-            string l_Message    = $"@id={l_MessageID} PRIVMSG #{p_Channel.Id} :{new string(p_Message.Where(c => !char.IsControl(c)).ToArray())}\r\n";
+            string l_MessageID = Guid.NewGuid().ToString();
+            string l_Message =
+                $"@id={l_MessageID} PRIVMSG #{p_Channel.Id} :{new string(p_Message.Where(c => !char.IsControl(c)).ToArray())}\r\n";
 
             m_TextMessageQueue.Enqueue(l_Message);
         }
+
         /// <summary>
         /// Sends a raw message to the Twitch server
         /// </summary>
         /// <param name="p_RawMessage">The raw message to send.</param>
         /// <param name="p_ForwardToSharedClients">
-        /// Whether or not the message should also be sent to other clients in the assembly that implement StreamCore, or only to the Twitch server.<br/>
-        /// This should only be set to true if the Twitch server would rebroadcast this message to other external clients as a response to the message.
+        /// Whether or not the message should also be sent to other clients in the assembly that implement StreamCore, or only to
+        /// the Twitch server.<br />
+        /// This should only be set to true if the Twitch server would rebroadcast this message to other external clients as a
+        /// response to the message.
         /// </param>
         private void SendRawMessage(string p_RawMessage, bool p_ForwardToSharedClients = false)
         {
@@ -589,9 +654,11 @@ namespace CP_SDK.Chat.Services.Twitch
             if (string.IsNullOrEmpty(HelixAPI.TokenUserName))
                 return false;
 
-            var l_Channel = m_Channels.Where(x => x.Key.ToLower() == HelixAPI.TokenUserName.ToLower()).Select(x => x.Value).SingleOrDefault();
+            TwitchChannel l_Channel = _ChannelsRaw.Where(x => x.Key.ToLower() == HelixAPI.TokenUserName.ToLower())
+                .Select(x => x.Value).SingleOrDefault();
             return l_Channel != null && l_Channel.Live;
         }
+
         /// <summary>
         /// Get primary channel name
         /// </summary>
@@ -617,30 +684,37 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <param name="p_ChannelName">Name of the channel</param>
         /// <param name="p_Prefix">Messages prefix</param>
         /// <param name="p_CanSendMessage">Can send message</param>
-        public void JoinTempChannel(string p_GroupIdentifier, string p_ChannelName, string p_Prefix, bool p_CanSendMessage)
+        public void JoinTempChannel(
+            string p_GroupIdentifier,
+            string p_ChannelName,
+            string p_Prefix,
+            bool   p_CanSendMessage)
         {
-            if (m_Channels.Any(x => x.Key.ToLower() == p_ChannelName.ToLower())
-                || m_TempChannels.Any(x => x.Key.ToLower() == p_ChannelName.ToLower()))
+            if (_ChannelsRaw.Any(x => x.Key.ToLower()   == p_ChannelName.ToLower())
+             || m_TempChannels.Any(x => x.Key.ToLower() == p_ChannelName.ToLower()))
                 return;
 
             m_TempChannels.TryAdd(p_ChannelName, new TwitchTempChannel(p_GroupIdentifier, p_Prefix, p_CanSendMessage));
 
             JoinChannel(p_ChannelName);
         }
+
         /// <summary>
         /// Leave temp channel
         /// </summary>
         /// <param name="p_ChannelName">Name of the channel</param>
         public void LeaveTempChannel(string p_ChannelName)
         {
-            var l_ToLeave = m_TempChannels.Where(x => x.Key.ToLower() == p_ChannelName.ToLower()).ToList();
+            List<KeyValuePair<string, TwitchTempChannel>> l_ToLeave =
+                m_TempChannels.Where(x => x.Key.ToLower() == p_ChannelName.ToLower()).ToList();
 
-            for (var l_I = 0; l_I < l_ToLeave.Count; ++l_I)
+            for (int l_I = 0; l_I < l_ToLeave.Count; ++l_I)
             {
                 PartChannel(l_ToLeave[l_I].Key);
                 m_TempChannels.TryRemove(l_ToLeave[l_I].Key, out _);
             }
         }
+
         /// <summary>
         /// Is in temp channel
         /// </summary>
@@ -648,15 +722,17 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <returns></returns>
         public bool IsInTempChannel(string p_ChannelName)
             => m_TempChannels.Any(x => x.Key.ToLower() == p_ChannelName.ToLower());
+
         /// <summary>
         /// Leave all temp channel by group identifier
         /// </summary>
         /// <param name="p_GroupIdentifier"></param>
         public void LeaveAllTempChannel(string p_GroupIdentifier)
         {
-            var l_ToLeave = m_TempChannels.Where(x => x.Value.GroupIdentifier == p_GroupIdentifier).Select(x => x.Key).ToList();
+            List<string> l_ToLeave = m_TempChannels.Where(x => x.Value.GroupIdentifier == p_GroupIdentifier)
+                .Select(x => x.Key).ToList();
 
-            for (var l_I = 0; l_I < l_ToLeave.Count; ++l_I)
+            for (int l_I = 0; l_I < l_ToLeave.Count; ++l_I)
             {
                 PartChannel(l_ToLeave[l_I]);
                 m_TempChannels.TryRemove(l_ToLeave[l_I], out _);
@@ -678,9 +754,11 @@ namespace CP_SDK.Chat.Services.Twitch
             if (!string.IsNullOrEmpty(m_TokenChat))
                 m_IRCWebSocket.SendMessage($"PASS {m_TokenChat}");
 
-            m_IRCWebSocket.SendMessage($"NICK ChatPlexSDK{ChatPlexSDK.ProductName}{new System.Random((int)Misc.Time.UnixTimeNowMS()).Next(10000, 1000000)}");
+            m_IRCWebSocket.SendMessage(
+                $"NICK ChatPlexSDK{ChatPlexSDK.ProductName}{new Random((int)Time.UnixTimeNowMS()).Next(10000, 1000000)}");
             m_IRCWebSocket.SendMessage("CAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership");
         }
+
         /// <summary>
         /// Twitch IRC socket close
         /// </summary>
@@ -693,18 +771,20 @@ namespace CP_SDK.Chat.Services.Twitch
             m_OnSystemMessageCallbacks?.InvokeAll(this, "[Debug] IRCSocket_OnClose");
 #endif
         }
+
         /// <summary>
         /// Twitch IRC socket error
         /// </summary>
         private void IRCSocket_OnError()
         {
-            ChatPlexSDK.Logger.Error($"An error occurred in Twitch connection");
+            ChatPlexSDK.Logger.Error("An error occurred in Twitch connection");
 
             m_OnSystemMessageCallbacks?.InvokeAll(this, "Disconnected from Twitch, error");
 #if DEBUG
             m_OnSystemMessageCallbacks?.InvokeAll(this, "[Debug] IRCSocket_OnError");
 #endif
         }
+
         /// <summary>
         /// When a twitch IRC message is received
         /// </summary>
@@ -716,17 +796,18 @@ namespace CP_SDK.Chat.Services.Twitch
                 //System.IO.File.AppendAllText("out.txt", p_RawMessage + "\r\n");
                 ///ChatPlexSDK.Logger.Info("RawMessage: " + p_RawMessage);
                 m_MessageReceivedParsingBuffer.Clear();
-                if (!m_MessageParser.ParseRawMessage(p_RawMessage, m_Channels, m_LoggedInUser, m_MessageReceivedParsingBuffer, m_LoggedInUsername))
+                if (!m_MessageParser.ParseRawMessage(p_RawMessage, _ChannelsRaw, m_LoggedInUser,
+                                                     m_MessageReceivedParsingBuffer, m_LoggedInUsername))
                 {
                     ChatPlexSDK.Logger.Error("Failed to parse: " + p_RawMessage);
                     return;
                 }
 
-                for (var l_MessageI = 0; l_MessageI < m_MessageReceivedParsingBuffer.Count; ++l_MessageI)
+                for (int l_MessageI = 0; l_MessageI < m_MessageReceivedParsingBuffer.Count; ++l_MessageI)
                 {
-                    var l_TwitchMessage = m_MessageReceivedParsingBuffer[l_MessageI];
-                    var l_TwitchChannel = l_TwitchMessage.Channel as TwitchChannel;
-                    var l_Sender        = l_TwitchMessage.Sender.AsTwitchUser();
+                    TwitchMessage l_TwitchMessage = m_MessageReceivedParsingBuffer[l_MessageI];
+                    var           l_TwitchChannel = l_TwitchMessage.Channel as TwitchChannel;
+                    TwitchUser    l_Sender        = l_TwitchMessage.Sender.AsTwitchUser();
 
                     switch (l_TwitchMessage.Type)
                     {
@@ -749,21 +830,23 @@ namespace CP_SDK.Chat.Services.Twitch
                         /// Successful login
                         case "376":
                             m_DataProvider.TryRequestGlobalResources(m_TokenChannel);
-                            m_LoggedInUsername          = l_TwitchMessage.Channel.Id;
-                            m_LoggedInUser              = GetTwitchUser(null, m_LoggedInUsername, null);
-                            m_LoggedInUser.DisplayName  = m_LoggedInUsername;
+                            m_LoggedInUsername         = l_TwitchMessage.Channel.Id;
+                            m_LoggedInUser             = GetTwitchUser(null, m_LoggedInUsername, null);
+                            m_LoggedInUser.DisplayName = m_LoggedInUsername;
 
                             /// This isn't a typo, when you first sign in your username is in the channel id.
                             ChatPlexSDK.Logger.Info($"Logged into Twitch as {m_LoggedInUsername}");
                             ChatPlexSDK.Logger.Info(l_TwitchMessage.Sender.Id);
                             m_OnLoginCallbacks?.InvokeAll(this);
 
-                            var l_ChannelList = TwitchSettingsConfig.Instance.Channels;
-                            foreach (var l_ChannelToJoin in l_ChannelList)
+                            TwitchSettingsConfig._Channel[] l_ChannelList = TwitchSettingsConfig.Instance.Channels;
+                            foreach (TwitchSettingsConfig._Channel l_ChannelToJoin in l_ChannelList)
                                 JoinChannel(l_ChannelToJoin.Name);
 
                             if (l_ChannelList.Length == 0)
-                                m_OnSystemMessageCallbacks?.InvokeAll(this, "<b><color=red>No channel configured, messages won't be displayed</color></b>");
+                                m_OnSystemMessageCallbacks?.InvokeAll(
+                                    this,
+                                    "<b><color=red>No channel configured, messages won't be displayed</color></b>");
 
                             continue;
 
@@ -774,8 +857,8 @@ namespace CP_SDK.Chat.Services.Twitch
                                 case "Invalid NICK":
                                     m_IRCWebSocket.Disconnect();
                                     break;
-
                             }
+
                             goto case "PRIVMSG";
 
                         case "USERNOTICE":
@@ -783,104 +866,127 @@ namespace CP_SDK.Chat.Services.Twitch
                             m_OnTextMessageReceivedCallbacks?.InvokeAll(this, l_TwitchMessage);
 
                             if (l_TwitchMessage.IsRaid)
-                                m_OnChannelRaidCallbacks?.InvokeAll(this, l_TwitchChannel, l_Sender, l_TwitchMessage.RaidViewerCount);
+                                m_OnChannelRaidCallbacks?.InvokeAll(this, l_TwitchChannel, l_Sender,
+                                                                    l_TwitchMessage.RaidViewerCount);
 
                             continue;
 
                         case "JOIN":
                             ///ChatPlexSDK.Logger.Info($"{twitchMessage.Sender.Name} JOINED {twitchMessage.Channel.Id}. LoggedInuser: {LoggedInUser.Name}");
                             if (l_TwitchMessage.Sender.UserName == m_LoggedInUsername
-                                && !m_Channels.ContainsKey(l_TwitchMessage.Channel.Id))
+                             && !_ChannelsRaw.ContainsKey(l_TwitchMessage.Channel.Id))
                             {
-                                var l_CanSend       = true;
-                                var l_ChannelConfig = TwitchSettingsConfig.Instance.Channels.FirstOrDefault(x => x.Name.ToLower() == l_TwitchMessage.Channel.Id.ToLower());
+                                bool l_CanSend = true;
+                                TwitchSettingsConfig._Channel l_ChannelConfig =
+                                    TwitchSettingsConfig.Instance.Channels.FirstOrDefault(x => x.Name.ToLower() ==
+                                        l_TwitchMessage.Channel.Id.ToLower());
 
                                 if (l_ChannelConfig != null)
                                     l_CanSend = l_ChannelConfig.CanSendMessages;
                                 else
-                                    l_CanSend = m_TempChannels.FirstOrDefault(x => x.Key.ToLower() == l_TwitchMessage.Channel.Id.ToLower()).Value.CanSend;
+                                    l_CanSend = m_TempChannels
+                                        .FirstOrDefault(x => x.Key.ToLower() == l_TwitchMessage.Channel.Id.ToLower())
+                                        .Value.CanSend;
 
-                                m_Channels[l_TwitchMessage.Channel.Id] = l_TwitchMessage.Channel.AsTwitchChannel();
-                                m_Channels[l_TwitchMessage.Channel.Id].CanSendMessages = l_CanSend;
+                                _ChannelsRaw[l_TwitchMessage.Channel.Id] = l_TwitchMessage.Channel.AsTwitchChannel();
+                                _ChannelsRaw[l_TwitchMessage.Channel.Id].CanSendMessages = l_CanSend;
 
                                 if (m_TempChannels.Any(x => x.Key.ToLower() == l_TwitchChannel.Name.ToLower()))
                                 {
-                                    m_Channels[l_TwitchMessage.Channel.Id].Prefix = m_TempChannels.FirstOrDefault(x => x.Key.ToLower() == l_TwitchMessage.Channel.Id.ToLower()).Value.Prefix;
-                                    m_Channels[l_TwitchMessage.Channel.Id].IsTemp = true;
+                                    _ChannelsRaw[l_TwitchMessage.Channel.Id].Prefix = m_TempChannels
+                                        .FirstOrDefault(x => x.Key.ToLower() == l_TwitchMessage.Channel.Id.ToLower())
+                                        .Value.Prefix;
+                                    _ChannelsRaw[l_TwitchMessage.Channel.Id].IsTemp = true;
                                 }
 
-                                ChatPlexSDK.Logger.Info($"Added channel {l_TwitchMessage.Channel.Id} to the channel list.");
+                                ChatPlexSDK.Logger.Info(
+                                    $"Added channel {l_TwitchMessage.Channel.Id} to the channel list.");
 
                                 m_OnJoinRoomCallbacks?.InvokeAll(this, l_TwitchMessage.Channel);
                             }
+
                             continue;
 
                         case "PART":
                             ///ChatPlexSDK.Logger.Info($"{twitchMessage.Sender.Name} PARTED {twitchMessage.Channel.Id}. LoggedInuser: {LoggedInUser.Name}");
                             if (l_TwitchMessage.Sender.UserName == m_LoggedInUsername
-                                && m_Channels.TryRemove(l_TwitchMessage.Channel.Id, out var l_Channel))
+                             && _ChannelsRaw.TryRemove(l_TwitchMessage.Channel.Id, out TwitchChannel l_Channel))
                             {
                                 m_DataProvider.TryReleaseChannelResources(l_TwitchMessage.Channel);
                                 ChatPlexSDK.Logger.Info($"Removed channel {l_Channel.Id} from the channel list.");
                                 m_OnLiveStatusUpdatedCallbacks?.InvokeAll(this, l_TwitchMessage.Channel, false, 0);
                                 m_OnLeaveRoomCallbacks?.InvokeAll(this, l_TwitchMessage.Channel);
 
-                                if (!string.IsNullOrEmpty(m_TokenChannel) && !m_TempChannels.Any(x => x.Key.ToLower() == l_TwitchChannel.Name.ToLower()))
-                                {
+                                if (!string.IsNullOrEmpty(m_TokenChannel) &&
+                                    !m_TempChannels.Any(x => x.Key.ToLower() == l_TwitchChannel.Name.ToLower()))
                                     EventSub.UnsubscrbibeAll(l_TwitchChannel.Roomstate.RoomId);
-                                }
                             }
+
                             continue;
 
                         case "ROOMSTATE":
+                        {
+                            bool l_CanSend = true;
+                            TwitchSettingsConfig._Channel l_ChannelConfig =
+                                TwitchSettingsConfig.Instance.Channels.FirstOrDefault(x => x.Name.ToLower() ==
+                                    _ChannelsRaw[l_TwitchMessage.Channel.Id].Name.ToLower());
+
+                            if (l_ChannelConfig != null)
+                                l_CanSend = l_ChannelConfig.CanSendMessages;
+                            else
+                                l_CanSend = m_TempChannels
+                                    .FirstOrDefault(x => x.Key.ToLower() ==
+                                                         _ChannelsRaw[l_TwitchMessage.Channel.Id].Name.ToLower()).Value
+                                    .CanSend;
+
+                            _ChannelsRaw[l_TwitchMessage.Channel.Id] = l_TwitchMessage.Channel as TwitchChannel;
+                            _ChannelsRaw[l_TwitchMessage.Channel.Id].CanSendMessages = l_CanSend;
+
+                            if (m_TempChannels.Any(x => x.Key.ToLower() == l_TwitchChannel.Name.ToLower()))
                             {
-                                var l_CanSend       = true;
-                                var l_ChannelConfig = TwitchSettingsConfig.Instance.Channels.FirstOrDefault(x => x.Name.ToLower() == m_Channels[l_TwitchMessage.Channel.Id].Name.ToLower());
-
-                                if (l_ChannelConfig != null)
-                                    l_CanSend = l_ChannelConfig.CanSendMessages;
-                                else
-                                    l_CanSend = m_TempChannels.FirstOrDefault(x => x.Key.ToLower() == m_Channels[l_TwitchMessage.Channel.Id].Name.ToLower()).Value.CanSend;
-
-                                m_Channels[l_TwitchMessage.Channel.Id] = l_TwitchMessage.Channel as TwitchChannel;
-                                m_Channels[l_TwitchMessage.Channel.Id].CanSendMessages = l_CanSend;
-
-                                if (m_TempChannels.Any(x => x.Key.ToLower() == l_TwitchChannel.Name.ToLower()))
-                                {
-                                    m_Channels[l_TwitchMessage.Channel.Id].Prefix = m_TempChannels.FirstOrDefault(x => x.Key.ToLower() == l_TwitchMessage.Channel.Id.ToLower()).Value.Prefix;
-                                    m_Channels[l_TwitchMessage.Channel.Id].IsTemp = true;
-                                }
-
-                                m_DataProvider.TryRequestChannelResources(l_TwitchMessage.Channel, m_TokenChannel, (x) => m_OnChannelResourceDataCached?.InvokeAll(this, l_TwitchMessage.Channel, x));
-
-                                m_OnRoomStateUpdatedCallbacks?.InvokeAll(this, l_TwitchMessage.Channel);
-
-                                if (!string.IsNullOrEmpty(m_TokenChannel) && !m_TempChannels.Any(x => x.Key.ToLower() == l_TwitchChannel.Name.ToLower()))
-                                {
-                                    EventSub.Subscribe_ChannelFollow(l_TwitchChannel.Roomstate.RoomId);
-                                    EventSub.Subscribe_ChannelHypeTrain(l_TwitchChannel.Roomstate.RoomId);
-                                    EventSub.Subscribe_ChannelPointCustomRewardRedemptionAdd(l_TwitchChannel.Roomstate.RoomId);
-                                    EventSub.Subscribe_ChannelSubscription(l_TwitchChannel.Roomstate.RoomId);
-                                    EventSub.Subscribe_ChannelCheer(l_TwitchChannel.Roomstate.RoomId);
-                                }
+                                _ChannelsRaw[l_TwitchMessage.Channel.Id].Prefix = m_TempChannels
+                                    .FirstOrDefault(x => x.Key.ToLower() == l_TwitchMessage.Channel.Id.ToLower()).Value
+                                    .Prefix;
+                                _ChannelsRaw[l_TwitchMessage.Channel.Id].IsTemp = true;
                             }
+
+                            m_DataProvider.TryRequestChannelResources(l_TwitchMessage.Channel, m_TokenChannel,
+                                                                      x => m_OnChannelResourceDataCached?.InvokeAll(
+                                                                          this, l_TwitchMessage.Channel, x));
+
+                            m_OnRoomStateUpdatedCallbacks?.InvokeAll(this, l_TwitchMessage.Channel);
+
+                            if (!string.IsNullOrEmpty(m_TokenChannel) &&
+                                !m_TempChannels.Any(x => x.Key.ToLower() == l_TwitchChannel.Name.ToLower()))
+                            {
+                                EventSub.Subscribe_ChannelFollow(l_TwitchChannel.Roomstate.RoomId);
+                                EventSub.Subscribe_ChannelHypeTrain(l_TwitchChannel.Roomstate.RoomId);
+                                EventSub.Subscribe_ChannelPointCustomRewardRedemptionAdd(
+                                    l_TwitchChannel.Roomstate.RoomId);
+                                EventSub.Subscribe_ChannelSubscription(l_TwitchChannel.Roomstate.RoomId);
+                                EventSub.Subscribe_ChannelCheer(l_TwitchChannel.Roomstate.RoomId);
+                            }
+                        }
                             continue;
 
                         case "GLOBALUSERSTATE":
                             if (l_Sender != null && m_LoggedInUser != null)
                             {
-                                m_LoggedInUser.Id           = l_Sender.Id;
-                                m_LoggedInUser.DisplayName  = l_Sender.DisplayName;
-                                m_LoggedInUser.Color        = l_Sender.Color;
+                                m_LoggedInUser.Id          = l_Sender.Id;
+                                m_LoggedInUser.DisplayName = l_Sender.DisplayName;
+                                m_LoggedInUser.Color       = l_Sender.Color;
 
-                                if (m_DataProvider.IsReady && !string.IsNullOrEmpty(m_LoggedInUser.Id) && !string.IsNullOrEmpty(m_LoggedInUser.DisplayName))
+                                if (m_DataProvider.IsReady && !string.IsNullOrEmpty(m_LoggedInUser.Id) &&
+                                    !string.IsNullOrEmpty(m_LoggedInUser.DisplayName))
                                 {
-                                    m_DataProvider.TryGetUserDisplayName(m_LoggedInUser.Id, m_LoggedInUser.DisplayName, out var l_PaintedName);
+                                    m_DataProvider.TryGetUserDisplayName(
+                                        m_LoggedInUser.Id, m_LoggedInUser.DisplayName, out string l_PaintedName);
 
-                                    m_LoggedInUser.PaintedName      = l_PaintedName;
-                                    m_LoggedInUser._FancyNameReady  = true;
+                                    m_LoggedInUser.PaintedName     = l_PaintedName;
+                                    m_LoggedInUser._FancyNameReady = true;
                                 }
                             }
+
                             continue;
 
                         case "CLEARCHAT":
@@ -912,36 +1018,41 @@ namespace CP_SDK.Chat.Services.Twitch
         /// </summary>
         /// <param name="p_UserName">Username</param>
         /// <returns></returns>
-        internal TwitchUser GetTwitchUser(string p_UserID, string p_UserName, string p_DisplayName, string p_Color = null)
+        internal TwitchUser GetTwitchUser(
+            string p_UserID,
+            string p_UserName,
+            string p_DisplayName,
+            string p_Color = null)
         {
-            if (m_Users.TryGetValue(p_UserName, out var l_User))
+            if (m_Users.TryGetValue(p_UserName, out TwitchUser l_User))
             {
-                if (m_DataProvider.IsReady && !l_User._FancyNameReady && !string.IsNullOrEmpty(l_User.Id) && !string.IsNullOrEmpty(l_User.DisplayName))
+                if (m_DataProvider.IsReady && !l_User._FancyNameReady && !string.IsNullOrEmpty(l_User.Id) &&
+                    !string.IsNullOrEmpty(l_User.DisplayName))
                 {
-                    m_DataProvider.TryGetUserDisplayName(l_User.Id, l_User.DisplayName, out var l_PaintedName);
+                    m_DataProvider.TryGetUserDisplayName(l_User.Id, l_User.DisplayName, out string l_PaintedName);
 
-                    l_User.PaintedName      = l_PaintedName;
-                    l_User._FancyNameReady  = true;
+                    l_User.PaintedName     = l_PaintedName;
+                    l_User._FancyNameReady = true;
                 }
 
                 return l_User;
             }
 
-            l_User = new TwitchUser()
+            l_User = new TwitchUser
             {
                 Id          = p_UserID ?? string.Empty,
                 UserName    = p_UserName,
                 DisplayName = p_DisplayName ?? p_UserName,
                 PaintedName = p_DisplayName ?? p_UserName,
-                Color       = string.IsNullOrEmpty(p_Color) ? ChatUtils.GetNameColor(p_UserName) : p_Color,
+                Color       = string.IsNullOrEmpty(p_Color) ? ChatUtils.GetNameColor(p_UserName) : p_Color
             };
 
             if (m_DataProvider.IsReady && !string.IsNullOrEmpty(p_UserID) && !string.IsNullOrEmpty(p_DisplayName))
             {
-                m_DataProvider.TryGetUserDisplayName(p_UserID, p_DisplayName, out var l_PaintedName);
+                m_DataProvider.TryGetUserDisplayName(p_UserID, p_DisplayName, out string l_PaintedName);
 
-                l_User.PaintedName      = l_PaintedName;
-                l_User._FancyNameReady  = true;
+                l_User.PaintedName     = l_PaintedName;
+                l_User._FancyNameReady = true;
             }
 
             if (!string.IsNullOrEmpty(p_UserName))

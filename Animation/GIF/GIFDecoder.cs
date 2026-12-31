@@ -1,8 +1,11 @@
 ﻿using System;
+using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
+using Color = System.Drawing.Color;
+using Graphics = System.Drawing.Graphics;
 
 namespace CP_SDK.Animation.GIF
 {
@@ -33,20 +36,20 @@ namespace CP_SDK.Animation.GIF
 
             await Task.Yield();
 
-            var l_GifImage          = System.Drawing.Image.FromStream(new MemoryStream(p_Raw));
-            var l_Dimension         = new FrameDimension(l_GifImage.FrameDimensionsList[0]);
-            var l_FrameCount        = l_GifImage.GetFrameCount(l_Dimension);
-            var l_PropertySlice     = 0;
-            var l_FirstDelayValue   = -1;
-            var l_AnimationInfo     = null as AnimationInfo;
+            Image l_GifImage        = Image.FromStream(new MemoryStream(p_Raw));
+            var   l_Dimension       = new FrameDimension(l_GifImage.FrameDimensionsList[0]);
+            int   l_FrameCount      = l_GifImage.GetFrameCount(l_Dimension);
+            int   l_PropertySlice   = 0;
+            int   l_FirstDelayValue = -1;
+            var   l_AnimationInfo   = null as AnimationInfo;
 
-            for (var l_I = 0; l_I < l_FrameCount; l_I++)
+            for (int l_I = 0; l_I < l_FrameCount; l_I++)
             {
                 l_GifImage.SelectActiveFrame(l_Dimension, l_I);
 
-                var l_Bitmap = new System.Drawing.Bitmap(l_GifImage.Width, l_GifImage.Height);
+                var l_Bitmap = new Bitmap(l_GifImage.Width, l_GifImage.Height);
 
-                System.Drawing.Graphics.FromImage(l_Bitmap).DrawImage(l_GifImage, System.Drawing.Point.Empty);
+                Graphics.FromImage(l_Bitmap).DrawImage(l_GifImage, Point.Empty);
 
                 var l_BitmapFrame = new LockBitmap(l_Bitmap);
                 l_BitmapFrame.LockBits();
@@ -54,18 +57,20 @@ namespace CP_SDK.Animation.GIF
                 if (l_AnimationInfo == null)
                     l_AnimationInfo = new AnimationInfo(l_Bitmap.Width, l_Bitmap.Height, (uint)l_FrameCount);
 
-                var l_TargetArray = l_AnimationInfo.Frames[l_I];
+                Color32[] l_TargetArray = l_AnimationInfo.Frames[l_I];
 
-                for (var l_X = 0; l_X < l_BitmapFrame.Width; l_X++)
+                for (int l_X = 0; l_X < l_BitmapFrame.Width; l_X++)
                 {
-                    for (var l_Y = 0; l_Y < l_BitmapFrame.Height; l_Y++)
+                    for (int l_Y = 0; l_Y < l_BitmapFrame.Height; l_Y++)
                     {
-                        var l_SourceColor = l_BitmapFrame.GetPixel(l_X, l_Y);
-                        l_TargetArray[(l_BitmapFrame.Height - l_Y - 1) * l_BitmapFrame.Width + l_X] = new Color32(l_SourceColor.R, l_SourceColor.G, l_SourceColor.B, l_SourceColor.A);
+                        Color l_SourceColor = l_BitmapFrame.GetPixel(l_X, l_Y);
+                        l_TargetArray[((l_BitmapFrame.Height - l_Y - 1) * l_BitmapFrame.Width) + l_X] =
+                            new Color32(l_SourceColor.R, l_SourceColor.G, l_SourceColor.B, l_SourceColor.A);
                     }
                 }
 
-                var l_DelayPropertyValue = BitConverter.ToInt32(l_GifImage.GetPropertyItem(20736).Value, l_PropertySlice);
+                int l_DelayPropertyValue =
+                    BitConverter.ToInt32(l_GifImage.GetPropertyItem(20736).Value, l_PropertySlice);
                 l_PropertySlice += 4;
 
                 if (l_FirstDelayValue == -1)

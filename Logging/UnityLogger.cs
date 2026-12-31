@@ -1,6 +1,5 @@
 ﻿#if CP_SDK_UNITY
 using System;
-using UnityEngine;
 
 namespace CP_SDK.Logging
 {
@@ -18,12 +17,13 @@ namespace CP_SDK.Logging
         {
             switch (p_Type)
             {
-                case ELogType.Error:    UnityEngine.Debug.LogError(p_Data);     break;
-                case ELogType.Warning:  UnityEngine.Debug.LogWarning(p_Data);   break;
-                case ELogType.Info:     UnityEngine.Debug.Log(p_Data);          break;
-                case ELogType.Debug:    UnityEngine.Debug.Log(p_Data);          break;
+                case ELogType.Error:   UnityEngine.Debug.LogError(p_Data); break;
+                case ELogType.Warning: UnityEngine.Debug.LogWarning(p_Data); break;
+                case ELogType.Info:    UnityEngine.Debug.Log(p_Data); break;
+                case ELogType.Debug:   UnityEngine.Debug.Log(p_Data); break;
             }
         }
+
         /// <summary>
         /// Log implementation
         /// </summary>
@@ -33,10 +33,10 @@ namespace CP_SDK.Logging
         {
             switch (p_Type)
             {
-                case ELogType.Error:    UnityEngine.Debug.LogError(p_Data);     break;
-                case ELogType.Warning:  UnityEngine.Debug.LogWarning(p_Data);   break;
-                case ELogType.Info:     UnityEngine.Debug.Log(p_Data);          break;
-                case ELogType.Debug:    UnityEngine.Debug.Log(p_Data);          break;
+                case ELogType.Error:   UnityEngine.Debug.LogError(p_Data); break;
+                case ELogType.Warning: UnityEngine.Debug.LogWarning(p_Data); break;
+                case ELogType.Info:    UnityEngine.Debug.Log(p_Data); break;
+                case ELogType.Debug:   UnityEngine.Debug.Log(p_Data); break;
             }
         }
     }

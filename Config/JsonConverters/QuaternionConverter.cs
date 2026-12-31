@@ -1,5 +1,5 @@
-﻿using Newtonsoft.Json;
-using System;
+﻿using System;
+using Newtonsoft.Json;
 using UnityEngine;
 
 namespace CP_SDK.Config.JsonConverters
@@ -8,23 +8,24 @@ namespace CP_SDK.Config.JsonConverters
     {
         public override bool CanConvert(Type objectType)
         {
-            if (objectType == typeof(Quaternion))
-            {
-                return true;
-            }
+            if (objectType == typeof(Quaternion)) return true;
             return false;
         }
 
-        public override object ReadJson(JsonReader reader, Type objectType, object existingValue, JsonSerializer serializer)
+        public override object ReadJson(
+            JsonReader     reader,
+            Type           objectType,
+            object         existingValue,
+            JsonSerializer serializer)
         {
-            var t = serializer.Deserialize(reader);
-            var iv = JsonConvert.DeserializeObject<Quaternion>(t.ToString());
+            object t  = serializer.Deserialize(reader);
+            var    iv = JsonConvert.DeserializeObject<Quaternion>(t.ToString());
             return iv;
         }
 
         public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
         {
-            Quaternion v = (Quaternion)value;
+            var v = (Quaternion)value;
 
             writer.WriteStartObject();
             writer.WritePropertyName("x");

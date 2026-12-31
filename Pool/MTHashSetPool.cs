@@ -7,6 +7,5 @@ namespace CP_SDK.Pool
     /// </summary>
     public class MTHashSetPool<T> : MTCollectionPool<HashSet<T>, T>
     {
-
     }
 }

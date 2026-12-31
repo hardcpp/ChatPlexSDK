@@ -18,7 +18,6 @@ namespace CP_SDK.Unity.OpenType
         public OpenTypeCollectionReader(Stream p_Stream, Encoding p_Encoding, bool p_LeaveOpen)
             : base(p_Stream, p_Encoding, p_LeaveOpen)
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -32,10 +31,10 @@ namespace CP_SDK.Unity.OpenType
         {
             var l_Header = new CollectionHeader
             {
-                TTCTag          = ReadTag(),
-                MajorVersion    = ReadUInt16(),
-                MinorVersion    = ReadUInt16(),
-                NumFonts        = ReadUInt32(),
+                TTCTag       = ReadTag(),
+                MajorVersion = ReadUInt16(),
+                MinorVersion = ReadUInt16(),
+                NumFonts     = ReadUInt32()
             };
 
             l_Header.OffsetTable = new uint[l_Header.NumFonts];
@@ -67,7 +66,7 @@ namespace CP_SDK.Unity.OpenType
             for (uint l_I = 0; l_I < p_Header.NumFonts; ++l_I)
             {
                 BaseStream.Position = p_Header.OffsetTable[l_I];
-                l_Fonts[l_I] = new OpenTypeFont(this, p_LazyLoad);
+                l_Fonts[l_I]        = new OpenTypeFont(this, p_LazyLoad);
             }
 
             return l_Fonts;

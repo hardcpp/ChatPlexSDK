@@ -1,10 +1,11 @@
-﻿using CP_SDK.Chat.Interfaces;
-using CP_SDK.Chat.Models;
-using CP_SDK.Chat.SimpleJSON;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Net.Http;
 using System.Threading.Tasks;
+using CP_SDK.Animation;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Chat.Models;
+using CP_SDK.Chat.SimpleJSON;
 
 namespace CP_SDK.Chat.Services.Twitch
 {
@@ -16,7 +17,7 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <summary>
         /// HTTP Client
         /// </summary>
-        private HttpClient m_HTTPClient = new HttpClient();
+        private readonly HttpClient m_HTTPClient = new HttpClient();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -24,7 +25,8 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <summary>
         /// Resource cache
         /// </summary>
-        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } = new ConcurrentDictionary<string, ChatResourceData>();
+        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } =
+            new ConcurrentDictionary<string, ChatResourceData>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -42,13 +44,18 @@ namespace CP_SDK.Chat.Services.Twitch
 
             try
             {
-                ChatPlexSDK.Logger.Debug($"Requesting FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : $" for channel {p_ChannelName}")}.");
-                using (HttpRequestMessage l_Query = new HttpRequestMessage(HttpMethod.Get, l_IsGlobal ? "https://api.frankerfacez.com/v1/set/global" : $"https://api.frankerfacez.com/v1/room/{p_ChannelName}"))
+                ChatPlexSDK.Logger.Debug(
+                    $"Requesting FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : $" for channel {p_ChannelName}")}.");
+                using (var l_Query = new HttpRequestMessage(HttpMethod.Get,
+                                                            l_IsGlobal
+                                                                ? "https://api.frankerfacez.com/v1/set/global"
+                                                                : $"https://api.frankerfacez.com/v1/room/{p_ChannelName}"))
                 {
-                    var l_Response = await m_HTTPClient.SendAsync(l_Query).ConfigureAwait(false);
+                    HttpResponseMessage l_Response = await m_HTTPClient.SendAsync(l_Query).ConfigureAwait(false);
                     if (!l_Response.IsSuccessStatusCode)
                     {
-                        ChatPlexSDK.Logger.Error($"Unsuccessful status code when requesting FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}. {l_Response.ReasonPhrase}");
+                        ChatPlexSDK.Logger.Error(
+                            $"Unsuccessful status code when requesting FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}. {l_Response.ReasonPhrase}");
                         return;
                     }
 
@@ -60,7 +67,9 @@ namespace CP_SDK.Chat.Services.Twitch
                     }
 
                     int l_Count = 0;
-                    foreach (JSONObject l_Object in l_IsGlobal ? l_JSON["sets"]["3"]["emoticons"].AsArray : l_JSON["sets"][l_JSON["room"]["set"].ToString()]["emoticons"].AsArray)
+                    foreach (JSONObject l_Object in l_IsGlobal
+                                 ? l_JSON["sets"]["3"]["emoticons"].AsArray
+                                 : l_JSON["sets"][l_JSON["room"]["set"].ToString()]["emoticons"].AsArray)
                     {
                         JSONObject l_URLs = l_Object["urls"].AsObject;
 
@@ -70,27 +79,26 @@ namespace CP_SDK.Chat.Services.Twitch
                         if (l_URI.Length > 0 && l_URI[0] == '/')
                             l_URI = "https:" + l_URI;
 
-                        Resources[l_ID] = new ChatResourceData()
+                        Resources[l_ID] = new ChatResourceData
                         {
-                            Uri         = l_URI,
-                            Animation   = Animation.EAnimationType.NONE,
-                            Category    = EChatResourceCategory.Emote,
-                            Type        = l_IsGlobal ? "FFZGlobalEmote" : "FFZChannelEmote"
+                            Uri       = l_URI,
+                            Animation = EAnimationType.NONE,
+                            Category  = EChatResourceCategory.Emote,
+                            Type      = l_IsGlobal ? "FFZGlobalEmote" : "FFZChannelEmote"
                         };
                         l_Count++;
                     }
 
-                    ChatPlexSDK.Logger.Debug($"Success caching {l_Count} FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
-                    return;
+                    ChatPlexSDK.Logger.Debug(
+                        $"Success caching {l_Count} FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
                 }
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"An error occurred while requesting FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
+                ChatPlexSDK.Logger.Error(
+                    $"An error occurred while requesting FFZ {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
-
-            return;
         }
 
         ////////////////////////////////////////////////////////////////////////////

@@ -11,14 +11,17 @@ namespace CP_SDK.Animation
         /// Width
         /// </summary>
         public int Width;
+
         /// <summary>
         /// Height
         /// </summary>
         public int Height;
+
         /// <summary>
         /// Frames
         /// </summary>
         public Color32[][] Frames;
+
         /// <summary>
         /// Delay
         /// </summary>
@@ -35,12 +38,12 @@ namespace CP_SDK.Animation
         /// <param name="p_FrameCount">Animation frame count</param>
         public AnimationInfo(int p_Width, int p_Height, uint p_FrameCount)
         {
-            Width   = p_Width;
-            Height  = p_Height;
-            Frames  = new Color32[p_FrameCount][];
-            Delays  = new ushort[p_FrameCount];
+            Width  = p_Width;
+            Height = p_Height;
+            Frames = new Color32[p_FrameCount][];
+            Delays = new ushort[p_FrameCount];
 
-            for (int l_I = 0; l_I <p_FrameCount; ++l_I)
+            for (int l_I = 0; l_I < p_FrameCount; ++l_I)
                 Frames[l_I] = new Color32[p_Width * p_Height];
         }
     }

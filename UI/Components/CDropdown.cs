@@ -42,6 +42,7 @@ namespace CP_SDK.UI.Components
         /// <param name="p_Interactable">New state</param>
         /// <returns></returns>
         public abstract CDropdown SetInteractable(bool p_Interactable);
+
         /// <summary>
         /// Set available options
         /// </summary>
@@ -49,6 +50,7 @@ namespace CP_SDK.UI.Components
         /// <param name="notifyOnValueChanged">Should notify on value changed?</param>
         /// <returns></returns>
         public abstract CDropdown SetOptions(List<string> options, bool notifyOnValueChanged = true);
+
         /// <summary>
         /// Set value
         /// </summary>

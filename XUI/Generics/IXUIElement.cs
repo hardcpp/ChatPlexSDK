@@ -21,7 +21,10 @@ namespace CP_SDK.XUI
         /// Constructor
         /// </summary>
         /// <param name="p_Name">Initial name</param>
-        protected IXUIElement(string p_Name) => m_InitialName = p_Name;
+        protected IXUIElement(string p_Name)
+        {
+            m_InitialName = p_Name;
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////

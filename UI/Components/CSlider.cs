@@ -9,10 +9,10 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CSlider : Selectable
     {
-        public abstract RectTransform   RTransform  { get; }
-        public abstract LayoutElement   LElement    { get; }
-        public abstract CPOrSButton     DecButton   { get; }
-        public abstract CPOrSButton     IncButton   { get; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
+        public abstract CPOrSButton   DecButton  { get; }
+        public abstract CPOrSButton   IncButton  { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -33,16 +33,19 @@ namespace CP_SDK.UI.Components
         /// </summary>
         /// <returns></returns>
         public abstract float GetMinValue();
+
         /// <summary>
         /// Get max value
         /// </summary>
         /// <returns></returns>
         public abstract float GetMaxValue();
+
         /// <summary>
         /// Get increments
         /// </summary>
         /// <returns></returns>
         public abstract float GetIncrements();
+
         /// <summary>
         /// Get value
         /// </summary>
@@ -58,18 +61,21 @@ namespace CP_SDK.UI.Components
         /// <param name="p_Color">New color</param>
         /// <returns></returns>
         public abstract CSlider SetColor(Color p_Color);
+
         /// <summary>
         /// Set value formatter
         /// </summary>
         /// <param name="p_CustomFormatter">Custom value formatter</param>
         /// <returns></returns>
         public abstract CSlider SetFormatter(Func<float, string> p_CustomFormatter);
+
         /// <summary>
         /// Set integer mode
         /// </summary>
         /// <param name="p_IsInteger">Is integer?</param>
         /// <returns></returns>
         public abstract CSlider SetInteger(bool p_IsInteger);
+
         /// <summary>
         /// Set button interactable state
         /// </summary>
@@ -80,24 +86,28 @@ namespace CP_SDK.UI.Components
             interactable = p_Interactable;
             return this;
         }
+
         /// <summary>
         /// Set min value
         /// </summary>
         /// <param name="p_MinValue">New value</param>
         /// <returns></returns>
         public abstract CSlider SetMinValue(float p_MinValue);
+
         /// <summary>
         /// Set max value
         /// </summary>
         /// <param name="p_MaxValue">New value</param>
         /// <returns></returns>
         public abstract CSlider SetMaxValue(float p_MaxValue);
+
         /// <summary>
         /// Set increments
         /// </summary>
         /// <param name="p_Increments">New value</param>
         /// <returns></returns>
         public abstract CSlider SetIncrements(float p_Increments);
+
         /// <summary>
         /// Set value
         /// </summary>
@@ -118,6 +128,7 @@ namespace CP_SDK.UI.Components
         /// <param name="p_O">Is opacity mode?</param>
         /// <returns></returns>
         public abstract CSlider SwitchToColorMode(bool p_H, bool p_S, bool p_V, bool p_O);
+
         /// <summary>
         /// Color mode set H
         /// </summary>

@@ -8,11 +8,6 @@ namespace CP_SDK.Animation
     /// </summary>
     public class AnimationStateUpdater : MonoBehaviour
     {
-        /// <summary>
-        /// Animation controller data
-        /// </summary>
-        private AnimationControllerInstance m_ControllerDataInstance;
-
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
@@ -20,6 +15,12 @@ namespace CP_SDK.Animation
         /// Target image component
         /// </summary>
         public Image TargetImage;
+
+        /// <summary>
+        /// Animation controller data
+        /// </summary>
+        private AnimationControllerInstance m_ControllerDataInstance;
+
         /// <summary>
         /// Controller data instance
         /// </summary>
@@ -42,23 +43,24 @@ namespace CP_SDK.Animation
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// On destroy
+        /// On enabled
         /// </summary>
-        private void OnDestroy()
+        private void OnEnable()
+            => ControllerDataInstance?.Register(TargetImage);
+
+        /// <summary>
+        /// On disable
+        /// </summary>
+        private void OnDisable()
             => ControllerDataInstance?.Unregister(TargetImage);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// On enabled
+        /// On destroy
         /// </summary>
-        private void OnEnable()
-            => ControllerDataInstance?.Register(TargetImage);
-        /// <summary>
-        /// On disable
-        /// </summary>
-        private void OnDisable()
+        private void OnDestroy()
             => ControllerDataInstance?.Unregister(TargetImage);
     }
 }

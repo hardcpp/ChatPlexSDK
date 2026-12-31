@@ -1,4 +1,5 @@
 ﻿using System;
+using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace CP_SDK.Unity
@@ -12,7 +13,7 @@ namespace CP_SDK.Unity
         /// Comparer instance
         /// </summary>
         public static Comparison<RaycastResult> Comparer { get; private set; }
-            = new Comparison<RaycastResult>(DoComparer);
+            = DoComparer;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -27,8 +28,8 @@ namespace CP_SDK.Unity
         {
             if (p_Left.module != p_Right.module)
             {
-                var l_LeftCamera = p_Left.module.eventCamera;
-                var l_RightCamera = p_Right.module.eventCamera;
+                Camera l_LeftCamera  = p_Left.module.eventCamera;
+                Camera l_RightCamera = p_Right.module.eventCamera;
 
                 if (l_LeftCamera != null && l_RightCamera != null && l_LeftCamera.depth != l_RightCamera.depth)
                 {
@@ -46,7 +47,8 @@ namespace CP_SDK.Unity
             }
 
             if (p_Left.sortingLayer != p_Right.sortingLayer)
-                return global::UnityEngine.SortingLayer.GetLayerValueFromID(p_Right.sortingLayer).CompareTo(global::UnityEngine.SortingLayer.GetLayerValueFromID(p_Left.sortingLayer));
+                return UnityEngine.SortingLayer.GetLayerValueFromID(p_Right.sortingLayer)
+                    .CompareTo(UnityEngine.SortingLayer.GetLayerValueFromID(p_Left.sortingLayer));
 
             if (p_Left.sortingOrder != p_Right.sortingOrder)
                 return p_Right.sortingOrder.CompareTo(p_Left.sortingOrder);

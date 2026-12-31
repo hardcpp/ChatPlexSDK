@@ -1,6 +1,9 @@
-﻿using Newtonsoft.Json.Linq;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using CP_SDK.OBS.Models;
+using CP_SDK.Pool;
+using Newtonsoft.Json.Linq;
 
 namespace CP_SDK.OBS
 {
@@ -20,7 +23,7 @@ namespace CP_SDK.OBS
             if (!p_Result)
                 return;
 
-            var l_IsRecording = p_JObject["outputActive"]?.Value<bool>() ?? false;
+            bool l_IsRecording = p_JObject["outputActive"]?.Value<bool>() ?? false;
             if (l_IsRecording != IsRecording)
             {
                 IsRecording = l_IsRecording;
@@ -40,20 +43,23 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleRequest_GetSourceFilterList(string p_RequestID, bool p_Result, JObject p_JObject)
         {
-            if (!p_Result || !p_RequestID.StartsWith("Scene_") || !p_RequestID.Contains('|') || !p_RequestID.Contains("Filters_"))
+            if (!p_Result || !p_RequestID.StartsWith("Scene_") || !p_RequestID.Contains('|') ||
+                !p_RequestID.Contains("Filters_"))
                 return;
 
-            var l_IDParts       = p_RequestID.Split('|');
-            var l_SceneUUID     = l_IDParts[0].Substring("Scene_".Length);
-            var l_SourceUUID    = l_IDParts[1].Substring("Filters_".Length);
+            string[] l_IDParts    = p_RequestID.Split('|');
+            string   l_SceneUUID  = l_IDParts[0].Substring("Scene_".Length);
+            string   l_SourceUUID = l_IDParts[1].Substring("Filters_".Length);
 
-            if (!m_Scenes.TryGetValue(l_SceneUUID, out var l_Scene))
+            if (!Scenes.TryGetValue(l_SceneUUID, out Scene l_Scene))
                 return;
 
-            var l_Source = l_Scene.sceneItems.FirstOrDefault(x => x.sourceUuid == l_SourceUUID);
+            SceneItem l_Source = l_Scene.sceneItems.FirstOrDefault(x => x.sourceUuid == l_SourceUUID);
             if (l_Source == null)
             {
-                var l_Group = l_Scene.sceneItems.Where(x => x.SubItems != null && x.SubItems.Count() > 0 && x.SubItems.Any(y => y.sourceUuid == l_SourceUUID)).FirstOrDefault();
+                SceneItem l_Group = l_Scene.sceneItems
+                    .Where(x => x.SubItems != null && x.SubItems.Count() > 0 &&
+                                x.SubItems.Any(y => y.sourceUuid == l_SourceUUID)).FirstOrDefault();
                 if (l_Group != null)
                     l_Source = l_Group.SubItems.FirstOrDefault(x => x.sourceUuid == l_SourceUUID);
             }
@@ -79,8 +85,8 @@ namespace CP_SDK.OBS
             if (!p_Result || !p_RequestID.StartsWith("Scene_"))
                 return;
 
-            var l_SceneUUID = p_RequestID.Substring("Scene_".Length);
-            DeserializeScene(l_SceneUUID, p_JObject, p_CreateIfMissing: false);
+            string l_SceneUUID = p_RequestID.Substring("Scene_".Length);
+            DeserializeScene(l_SceneUUID, p_JObject, false);
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -94,17 +100,18 @@ namespace CP_SDK.OBS
         /// <param name="p_JObject">Reply</param>
         private static void HandleRequest_GetGroupSceneItemList(string p_RequestID, bool p_Result, JObject p_JObject)
         {
-            if (!p_Result || !p_RequestID.StartsWith("Scene_") || !p_RequestID.Contains('|') || !p_RequestID.Contains("Group_"))
+            if (!p_Result || !p_RequestID.StartsWith("Scene_") || !p_RequestID.Contains('|') ||
+                !p_RequestID.Contains("Group_"))
                 return;
 
-            var l_IDParts = p_RequestID.Split('|');
-            var l_SceneUUID = l_IDParts[0].Substring("Scene_".Length);
-            var l_GroupUUID = l_IDParts[1].Substring("Group_".Length);
+            string[] l_IDParts   = p_RequestID.Split('|');
+            string   l_SceneUUID = l_IDParts[0].Substring("Scene_".Length);
+            string   l_GroupUUID = l_IDParts[1].Substring("Group_".Length);
 
-            if (!m_Scenes.TryGetValue(l_SceneUUID, out var l_Scene))
+            if (!Scenes.TryGetValue(l_SceneUUID, out Scene l_Scene))
                 return;
 
-            var l_Group = l_Scene.sceneItems.FirstOrDefault(x => x.sourceUuid == l_GroupUUID);
+            SceneItem l_Group = l_Scene.sceneItems.FirstOrDefault(x => x.sourceUuid == l_GroupUUID);
             if (l_Group == null)
                 return;
 
@@ -126,37 +133,38 @@ namespace CP_SDK.OBS
             if (!p_Result)
                 return;
 
-            var l_CurrentPreviewSceneUuid = p_JObject["currentPreviewSceneUuid"]?.Value<string>() ?? "";
-            var l_CurrentProgramSceneUuid = p_JObject["currentProgramSceneUuid"]?.Value<string>() ?? "";
+            string l_CurrentPreviewSceneUuid = p_JObject["currentPreviewSceneUuid"]?.Value<string>() ?? "";
+            string l_CurrentProgramSceneUuid = p_JObject["currentProgramSceneUuid"]?.Value<string>() ?? "";
 
-            var l_JsonScenes        = p_JObject["scenes"] as JArray;
-            var l_ExistingScenes    = Pool.MTListPool<string>.Get();
+            var          l_JsonScenes     = p_JObject["scenes"] as JArray;
+            List<string> l_ExistingScenes = MTListPool<string>.Get();
             try
             {
                 l_ExistingScenes.Clear();
 
                 for (int l_I = 0; l_I < l_JsonScenes.Count; ++l_I)
                 {
-                    var l_SceneUUID = l_JsonScenes[l_I]["sceneUuid"].Value<string>();
+                    string l_SceneUUID = l_JsonScenes[l_I]["sceneUuid"].Value<string>();
                     DeserializeScene(l_SceneUUID, l_JsonScenes[l_I] as JObject);
                     l_ExistingScenes.Add(l_SceneUUID);
                 }
 
-                var l_CurrentSceneList = m_Scenes.Values.ToArray();
+                Scene[] l_CurrentSceneList = Scenes.Values.ToArray();
                 for (int l_I = 0; l_I < l_CurrentSceneList.Length; ++l_I)
                 {
                     if (l_ExistingScenes.Contains(l_CurrentSceneList[l_I].sceneUuid))
                         continue;
 
-                    var l_SceneToRemove = l_CurrentSceneList[l_I];
-                    if (m_Scenes.TryRemove(l_CurrentSceneList[l_I].sceneUuid, out _))
+                    Scene l_SceneToRemove = l_CurrentSceneList[l_I];
+                    if (Scenes.TryRemove(l_CurrentSceneList[l_I].sceneUuid, out _))
                     {
-                        ChatPlexSDK.Logger.Debug("[CP_SDK.OBS][Service.HandleRequest_GetSceneList] Scene \"" + l_SceneToRemove.sceneName + "\" was destroyed!");
-                        Models.Scene.Release(l_SceneToRemove);
+                        ChatPlexSDK.Logger.Debug("[CP_SDK.OBS][Service.HandleRequest_GetSceneList] Scene \"" +
+                                                 l_SceneToRemove.sceneName + "\" was destroyed!");
+                        Scene.Release(l_SceneToRemove);
                     }
                 }
             }
-            catch (System.Exception l_Exception)
+            catch (Exception l_Exception)
             {
                 ChatPlexSDK.Logger.Error("[CP_SDK.OBS][Service.HandleRequest_GetSceneList] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
@@ -164,23 +172,25 @@ namespace CP_SDK.OBS
             finally
             {
                 l_ExistingScenes.Clear();
-                Pool.MTListPool<string>.Release(l_ExistingScenes);
+                MTListPool<string>.Release(l_ExistingScenes);
             }
 
             if (p_RequestID == "FinalGetSceneList")
             {
                 OnSceneListRefreshed?.Invoke();
 
-                if ((ActiveProgramScene == null || ActiveProgramScene.sceneUuid != l_CurrentProgramSceneUuid) && m_Scenes.TryGetValue(l_CurrentProgramSceneUuid, out var l_Scene))
+                if ((ActiveProgramScene == null || ActiveProgramScene.sceneUuid != l_CurrentProgramSceneUuid) &&
+                    Scenes.TryGetValue(l_CurrentProgramSceneUuid, out Scene l_Scene))
                 {
-                    var l_OldScene = ActiveProgramScene;
+                    Scene l_OldScene = ActiveProgramScene;
                     ActiveProgramScene = l_Scene;
                     OnActiveProgramSceneChanged?.Invoke(l_OldScene, l_Scene);
                 }
 
-                if ((ActivePreviewScene == null || ActivePreviewScene.sceneUuid != l_CurrentPreviewSceneUuid) && m_Scenes.TryGetValue(l_CurrentPreviewSceneUuid, out l_Scene))
+                if ((ActivePreviewScene == null || ActivePreviewScene.sceneUuid != l_CurrentPreviewSceneUuid) &&
+                    Scenes.TryGetValue(l_CurrentPreviewSceneUuid, out l_Scene))
                 {
-                    var l_OldScene = ActivePreviewScene;
+                    Scene l_OldScene = ActivePreviewScene;
                     ActivePreviewScene = l_Scene;
 
                     OnActivePreviewSceneChanged?.Invoke(l_OldScene, l_Scene);
@@ -189,13 +199,14 @@ namespace CP_SDK.OBS
             else if (p_RequestID == "FirstGetSceneList")
             {
                 var l_Queries = new List<(string Type, string ID, JObject Data)>();
-                foreach (var l_KVP in m_Scenes)
-                    l_Queries.Add(("GetSceneItemList", $"Scene_{l_KVP.Value.sceneUuid}", new JObject() { ["sceneUuid"] = l_KVP.Value.sceneUuid }));
+                foreach (KeyValuePair<string, Scene> l_KVP in Scenes)
+                    l_Queries.Add(("GetSceneItemList", $"Scene_{l_KVP.Value.sceneUuid}",
+                                   new JObject { ["sceneUuid"] = l_KVP.Value.sceneUuid }));
 
-                l_Queries.Add(("GetSceneList",              "FinalGetSceneList",    null));
-                l_Queries.Add(("GetSceneTransitionList",    null,                   null));
-                l_Queries.Add(("GetStreamStatus",           null,                   null));
-                l_Queries.Add(("GetRecordStatus",           null,                   null));
+                l_Queries.Add(("GetSceneList", "FinalGetSceneList", null));
+                l_Queries.Add(("GetSceneTransitionList", null, null));
+                l_Queries.Add(("GetStreamStatus", null, null));
+                l_Queries.Add(("GetRecordStatus", null, null));
 
                 SendRequestBatch("InitialQueries", l_Queries);
             }
@@ -215,36 +226,38 @@ namespace CP_SDK.OBS
             if (!p_Result)
                 return;
 
-            var l_CurrentSceneTransitionUuid = p_JObject["currentSceneTransitionUuid"]?.Value<string>() ?? "";
+            string l_CurrentSceneTransitionUuid = p_JObject["currentSceneTransitionUuid"]?.Value<string>() ?? "";
 
-            var l_JsonTransitions        = p_JObject["transitions"] as JArray;
-            var l_ExistingTransitions    = Pool.MTListPool<string>.Get();
+            var          l_JsonTransitions     = p_JObject["transitions"] as JArray;
+            List<string> l_ExistingTransitions = MTListPool<string>.Get();
             try
             {
                 l_ExistingTransitions.Clear();
 
                 for (int l_I = 0; l_I < l_JsonTransitions.Count; ++l_I)
                 {
-                    var l_TransitionUUID = l_JsonTransitions[l_I]["transitionUuid"].Value<string>();
+                    string l_TransitionUUID = l_JsonTransitions[l_I]["transitionUuid"].Value<string>();
                     DeserializeTransition(l_TransitionUUID, l_JsonTransitions[l_I] as JObject);
                     l_ExistingTransitions.Add(l_TransitionUUID);
                 }
 
-                var l_CurrentTransitionList = m_Transitions.Values.ToArray();
+                Transition[] l_CurrentTransitionList = Transitions.Values.ToArray();
                 for (int l_I = 0; l_I < l_CurrentTransitionList.Length; ++l_I)
                 {
                     if (l_ExistingTransitions.Contains(l_CurrentTransitionList[l_I].transitionUuid))
                         continue;
 
-                    var l_TransitionToRemove = l_CurrentTransitionList[l_I];
-                    if (m_Transitions.TryRemove(l_CurrentTransitionList[l_I].transitionUuid, out _))
+                    Transition l_TransitionToRemove = l_CurrentTransitionList[l_I];
+                    if (Transitions.TryRemove(l_CurrentTransitionList[l_I].transitionUuid, out _))
                     {
-                        ChatPlexSDK.Logger.Debug("[CP_SDK.OBS][Service.HandleRequest_GetSceneTransitionList] Transition \"" + l_TransitionToRemove.transitionName + "\" was destroyed!");
-                        Models.Transition.Release(l_TransitionToRemove);
+                        ChatPlexSDK.Logger.Debug(
+                            "[CP_SDK.OBS][Service.HandleRequest_GetSceneTransitionList] Transition \"" +
+                            l_TransitionToRemove.transitionName + "\" was destroyed!");
+                        Transition.Release(l_TransitionToRemove);
                     }
                 }
             }
-            catch (System.Exception l_Exception)
+            catch (Exception l_Exception)
             {
                 ChatPlexSDK.Logger.Error("[CP_SDK.OBS][Service.HandleRequest_GetSceneTransitionList] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
@@ -252,14 +265,15 @@ namespace CP_SDK.OBS
             finally
             {
                 l_ExistingTransitions.Clear();
-                Pool.MTListPool<string>.Release(l_ExistingTransitions);
+                MTListPool<string>.Release(l_ExistingTransitions);
             }
 
             OnTransitionListRefreshed?.Invoke();
 
-            if ((ActiveTransition == null || ActiveTransition.transitionUuid != l_CurrentSceneTransitionUuid) && m_Transitions.TryGetValue(l_CurrentSceneTransitionUuid, out var l_Transition))
+            if ((ActiveTransition == null || ActiveTransition.transitionUuid != l_CurrentSceneTransitionUuid) &&
+                Transitions.TryGetValue(l_CurrentSceneTransitionUuid, out Transition l_Transition))
             {
-                var l_OldTransition = ActiveTransition;
+                Transition l_OldTransition = ActiveTransition;
                 ActiveTransition = l_Transition;
 
                 OnActiveTransitionChanged?.Invoke(l_OldTransition, l_Transition);
@@ -280,7 +294,7 @@ namespace CP_SDK.OBS
             if (!p_Result)
                 return;
 
-            var l_IsStreaming = p_JObject["outputActive"]?.Value<bool>() ?? false;
+            bool l_IsStreaming = p_JObject["outputActive"]?.Value<bool>() ?? false;
             if (l_IsStreaming != IsStreaming)
             {
                 IsStreaming = l_IsStreaming;

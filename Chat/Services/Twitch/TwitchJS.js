@@ -19,8 +19,8 @@ OnTwitchChannels();
 OnTwitchShowAdvanced();
 
 if (l_URL.includes("#access_token=")) {
-    var l_Type      = l_URL.substring(l_URL.indexOf("?type=") + "?type=".length, l_URL.indexOf("#"));
-    var l_NewToken  = l_URL.substring(l_URL.indexOf("#access_token=") + "#access_token=".length, l_URL.indexOf("&scope="));
+    var l_Type = l_URL.substring(l_URL.indexOf("?type=") + "?type=".length, l_URL.indexOf("#"));
+    var l_NewToken = l_URL.substring(l_URL.indexOf("#access_token=") + "#access_token=".length, l_URL.indexOf("&scope="));
 
     if (l_Type == "chat") {
         var l_TokenInput = document.getElementById("twitch_tokenchat");

@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using CP_SDK.Unity;
 using UnityEngine;
 
 namespace CP_SDK.Animation
@@ -6,20 +7,37 @@ namespace CP_SDK.Animation
     /// <summary>
     /// Animation controller manager
     /// </summary>
-    public class AnimationControllerManager : Unity.PersistentSingleton<AnimationControllerManager>
+    public class AnimationControllerManager : PersistentSingleton<AnimationControllerManager>
     {
-        /// <summary>
-        /// Registered dictionary
-        /// </summary>
-        private Dictionary<string, AnimationControllerInstance> m_RegisteredDict = new Dictionary<string, AnimationControllerInstance>(100);
         /// <summary>
         /// Registered
         /// </summary>
-        private AnimationControllerInstance[] m_Registered = new AnimationControllerInstance[2000];
+        private readonly AnimationControllerInstance[] m_Registered = new AnimationControllerInstance[2000];
+
+        /// <summary>
+        /// Registered dictionary
+        /// </summary>
+        private readonly Dictionary<string, AnimationControllerInstance> m_RegisteredDict =
+            new Dictionary<string, AnimationControllerInstance>(100);
+
         /// <summary>
         /// Registered count
         /// </summary>
-        private int m_QuickUpdateListCount = 0;
+        private int m_QuickUpdateListCount;
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// On frame
+        /// </summary>
+        private void Update()
+        {
+            long l_Now = (long)(Time.realtimeSinceStartup * 1000.0f);
+
+            for (int l_I = 0; l_I < m_QuickUpdateListCount; ++l_I)
+                m_Registered[l_I].CheckForNextFrame(l_Now);
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -36,7 +54,7 @@ namespace CP_SDK.Animation
         {
             if (!m_RegisteredDict.TryGetValue(p_ID, out AnimationControllerInstance l_ControllerInstance))
             {
-                if ((m_QuickUpdateListCount + 1) >= m_Registered.Length)
+                if (m_QuickUpdateListCount + 1 >= m_Registered.Length)
                     return null;
 
                 try
@@ -48,29 +66,12 @@ namespace CP_SDK.Animation
                 }
                 catch
                 {
-
                 }
             }
             else
-            {
-                GameObject.Destroy(p_Atlas);
-            }
+                Destroy(p_Atlas);
 
             return l_ControllerInstance;
-        }
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        /// <summary>
-        /// On frame
-        /// </summary>
-        private void Update()
-        {
-            var l_Now = (long)(Time.realtimeSinceStartup * 1000.0f);
-
-            for (int l_I = 0; l_I < m_QuickUpdateListCount; ++l_I)
-                m_Registered[l_I].CheckForNextFrame(l_Now);
         }
     }
 }

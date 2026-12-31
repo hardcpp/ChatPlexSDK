@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+﻿using CP_SDK.UI;
 
 namespace CP_SDK
 {
@@ -10,6 +10,7 @@ namespace CP_SDK
         Integrated,
         External
     }
+
     /// <summary>
     /// Activation type kind
     /// </summary>
@@ -28,14 +29,14 @@ namespace CP_SDK
     /// </summary>
     public interface IModuleBase
     {
-        EIModuleBaseType            Type                { get;      }
-        string                      Name                { get;      }
-        string                      FancyName           { get;      }
-        string                      Description         { get;      }
-        string                      DocumentationURL    { get;      }
-        bool                        UseChatFeatures     { get;      }
-        bool                        IsEnabled           { get; set; }
-        EIModuleBaseActivationType  ActivationType      { get;      }
+        EIModuleBaseType           Type             { get; }
+        string                     Name             { get; }
+        string                     FancyName        { get; }
+        string                     Description      { get; }
+        string                     DocumentationURL { get; }
+        bool                       UseChatFeatures  { get; }
+        bool                       IsEnabled        { get; set; }
+        EIModuleBaseActivationType ActivationType   { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -54,6 +55,7 @@ namespace CP_SDK
         /// </summary>
         /// <param name="p_Kind"></param>
         void CheckForActivation(EIModuleBaseActivationType p_Kind);
+
         /// <summary>
         /// On application exit
         /// </summary>
@@ -65,7 +67,7 @@ namespace CP_SDK
         /// <summary>
         /// Get Module settings UI
         /// </summary>
-        (UI.IViewController, UI.IViewController, UI.IViewController) GetSettingsViewControllers();
+        (IViewController, IViewController, IViewController) GetSettingsViewControllers();
     }
 
     ////////////////////////////////////////////////////////////////////////////
@@ -77,14 +79,14 @@ namespace CP_SDK
     public abstract class ModuleBase<t_Type> : IModuleBase
         where t_Type : ModuleBase<t_Type>, new()
     {
-        public abstract EIModuleBaseType            Type                { get;      }
-        public abstract string                      Name                { get;      }
-        public virtual  string                      FancyName           => Name;
-        public abstract string                      Description         { get;      }
-        public virtual  string                      DocumentationURL    => string.Empty;
-        public abstract bool                        UseChatFeatures     { get;      }
-        public abstract bool                        IsEnabled           { get; set; }
-        public abstract EIModuleBaseActivationType  ActivationType      { get;      }
+        public abstract EIModuleBaseType           Type             { get; }
+        public abstract string                     Name             { get; }
+        public virtual  string                     FancyName        => Name;
+        public abstract string                     Description      { get; }
+        public virtual  string                     DocumentationURL => string.Empty;
+        public abstract bool                       UseChatFeatures  { get; }
+        public abstract bool                       IsEnabled        { get; set; }
+        public abstract EIModuleBaseActivationType ActivationType   { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -92,7 +94,7 @@ namespace CP_SDK
         /// <summary>
         /// Singleton
         /// </summary>
-        public static t_Type Instance { get; private set; } = null;
+        public static t_Type Instance { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -100,7 +102,7 @@ namespace CP_SDK
         /// <summary>
         /// Is enabled
         /// </summary>
-        private bool m_WasEnabled = false;
+        private bool m_WasEnabled;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -113,7 +115,7 @@ namespace CP_SDK
         {
             IsEnabled = p_Enabled;
 
-            if (IsEnabled && !m_WasEnabled) Enable();
+            if (IsEnabled  && !m_WasEnabled) Enable();
             if (!IsEnabled && m_WasEnabled) Disable();
         }
 
@@ -129,6 +131,7 @@ namespace CP_SDK
             if (!m_WasEnabled && IsEnabled && ActivationType == p_Kind)
                 Enable();
         }
+
         /// <summary>
         /// On application exit
         /// </summary>
@@ -150,9 +153,10 @@ namespace CP_SDK
                 return;
 
             m_WasEnabled = true;
-            Instance = this as t_Type;
+            Instance     = this as t_Type;
             OnEnable();
         }
+
         /// <summary>
         /// Disable the Module
         /// </summary>
@@ -162,7 +166,7 @@ namespace CP_SDK
                 return;
 
             OnDisable();
-            Instance = null;
+            Instance     = null;
             m_WasEnabled = false;
         }
 
@@ -173,6 +177,7 @@ namespace CP_SDK
         /// Enable the Module
         /// </summary>
         protected abstract void OnEnable();
+
         /// <summary>
         /// Disable the Module
         /// </summary>
@@ -184,7 +189,8 @@ namespace CP_SDK
         /// <summary>
         /// Get Module settings UI
         /// </summary>
-        public (UI.IViewController, UI.IViewController, UI.IViewController) GetSettingsViewControllers() => GetSettingsViewControllersImplementation();
+        public (IViewController, IViewController, IViewController) GetSettingsViewControllers()
+            => GetSettingsViewControllersImplementation();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -192,7 +198,7 @@ namespace CP_SDK
         /// <summary>
         /// Get Module settings UI
         /// </summary>
-        protected virtual (UI.IViewController, UI.IViewController, UI.IViewController) GetSettingsViewControllersImplementation()
+        protected virtual (IViewController, IViewController, IViewController) GetSettingsViewControllersImplementation()
             => (null, null, null);
     }
 }

@@ -25,7 +25,7 @@ namespace CP_SDK.Unity
             {
                 if (m_Instance == null)
                 {
-                    m_Instance = new GameObject().AddComponent<T>();
+                    m_Instance                 = new GameObject().AddComponent<T>();
                     m_Instance.gameObject.name = "[" + typeof(T).FullName + "]";
                     DontDestroyOnLoad(m_Instance.gameObject);
                 }
@@ -42,8 +42,9 @@ namespace CP_SDK.Unity
         /// </summary>
         public static void TouchInstance()
         {
-            int placeholder = (Object)PersistentSingleton<T>.Instance == (Object)null ? 1 : 0;
+            int placeholder = Instance == null ? 1 : 0;
         }
+
         /// <summary>
         /// Destroy instance
         /// </summary>
@@ -52,7 +53,7 @@ namespace CP_SDK.Unity
             if (!m_Instance)
                 return;
 
-            GameObject.Destroy(m_Instance.gameObject);
+            Destroy(m_Instance.gameObject);
             m_Instance = null;
         }
     }

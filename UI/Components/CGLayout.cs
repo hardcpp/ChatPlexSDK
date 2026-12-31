@@ -8,10 +8,10 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CGLayout : MonoBehaviour
     {
-        public abstract RectTransform       RTransform      { get; }
-        public abstract ContentSizeFitter   CSizeFitter     { get; }
-        public abstract LayoutElement       LElement        { get; }
-        public abstract GridLayoutGroup     GLayoutGroup    { get; }
+        public abstract RectTransform     RTransform   { get; }
+        public abstract ContentSizeFitter CSizeFitter  { get; }
+        public abstract LayoutElement     LElement     { get; }
+        public abstract GridLayoutGroup   GLayoutGroup { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -27,6 +27,7 @@ namespace CP_SDK.UI.Components
             LElement.preferredWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set preferred height
         /// </summary>
@@ -34,8 +35,8 @@ namespace CP_SDK.UI.Components
         /// <returns></returns>
         public CGLayout SetHeight(float p_Height)
         {
-            RTransform.sizeDelta        = new Vector2(RTransform.sizeDelta.x, p_Height);
-            LElement.preferredHeight    = p_Height;
+            RTransform.sizeDelta     = new Vector2(RTransform.sizeDelta.x, p_Height);
+            LElement.preferredHeight = p_Height;
             return this;
         }
 
@@ -52,6 +53,7 @@ namespace CP_SDK.UI.Components
             LElement.minWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set min height
         /// </summary>
@@ -76,6 +78,7 @@ namespace CP_SDK.UI.Components
             GLayoutGroup.cellSize = p_CellSize;
             return this;
         }
+
         /// <summary>
         /// Set child alignment
         /// </summary>
@@ -86,6 +89,7 @@ namespace CP_SDK.UI.Components
             GLayoutGroup.childAlignment = p_ChildAlign;
             return this;
         }
+
         /// <summary>
         /// Set layout constraint
         /// </summary>
@@ -96,6 +100,7 @@ namespace CP_SDK.UI.Components
             GLayoutGroup.constraint = p_Constraint;
             return this;
         }
+
         /// <summary>
         /// Set layout constraint count
         /// </summary>
@@ -106,6 +111,7 @@ namespace CP_SDK.UI.Components
             GLayoutGroup.constraintCount = p_ConstraintCount;
             return this;
         }
+
         /// <summary>
         /// Set spacing between elements
         /// </summary>

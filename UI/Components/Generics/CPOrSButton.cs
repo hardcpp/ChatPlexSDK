@@ -10,14 +10,14 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CPOrSButton : MonoBehaviour
     {
-        public abstract RectTransform       RTransform          { get; }
-        public abstract ContentSizeFitter   CSizeFitter         { get; }
-        public abstract LayoutGroup         LayoutGroupC        { get; }
-        public abstract LayoutElement       LElement            { get; }
-        public abstract Button              ButtonC             { get; }
-        public abstract Image               BackgroundImageC    { get; }
-        public abstract Image               IconImageC          { get; }
-        public abstract CText               TextC               { get; }
+        public abstract RectTransform     RTransform       { get; }
+        public abstract ContentSizeFitter CSizeFitter      { get; }
+        public abstract LayoutGroup       LayoutGroupC     { get; }
+        public abstract LayoutElement     LElement         { get; }
+        public abstract Button            ButtonC          { get; }
+        public abstract Image             BackgroundImageC { get; }
+        public abstract Image             IconImageC       { get; }
+        public abstract CText             TextC            { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -37,10 +37,7 @@ namespace CP_SDK.UI.Components
         /// Get text
         /// </summary>
         /// <returns></returns>
-        public string GetText()
-        {
-            return TextC.GetText();
-        }
+        public string GetText() => TextC.GetText();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -52,10 +49,11 @@ namespace CP_SDK.UI.Components
         /// <returns></returns>
         public virtual CPOrSButton SetWidth(float p_Width)
         {
-            RTransform.sizeDelta = new Vector2(p_Width, RTransform.sizeDelta.y);
+            RTransform.sizeDelta    = new Vector2(p_Width, RTransform.sizeDelta.y);
             LElement.preferredWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set preferred height
         /// </summary>
@@ -63,7 +61,7 @@ namespace CP_SDK.UI.Components
         /// <returns></returns>
         public virtual CPOrSButton SetHeight(float p_Height)
         {
-            RTransform.sizeDelta = new Vector2(RTransform.sizeDelta.x, p_Height);
+            RTransform.sizeDelta     = new Vector2(RTransform.sizeDelta.x, p_Height);
             LElement.preferredHeight = p_Height;
             return this;
         }
@@ -81,6 +79,7 @@ namespace CP_SDK.UI.Components
             BackgroundImageC.color = p_Color;
             return this;
         }
+
         /// <summary>
         /// Set background sprite
         /// </summary>
@@ -92,6 +91,7 @@ namespace CP_SDK.UI.Components
             BackgroundImageC.gameObject.SetActive(p_Sprite);
             return this;
         }
+
         /// <summary>
         /// Set font size
         /// </summary>
@@ -102,6 +102,7 @@ namespace CP_SDK.UI.Components
             TextC.SetFontSize(p_Size);
             return this;
         }
+
         /// <summary>
         /// Set theme color
         /// </summary>
@@ -112,6 +113,7 @@ namespace CP_SDK.UI.Components
             TextC.SetColor(p_Color);
             return this;
         }
+
         /// <summary>
         /// Set button icon sprite
         /// </summary>
@@ -123,6 +125,7 @@ namespace CP_SDK.UI.Components
             IconImageC.gameObject.SetActive(p_Sprite);
             return this;
         }
+
         /// <summary>
         /// Set button interactable state
         /// </summary>
@@ -133,6 +136,7 @@ namespace CP_SDK.UI.Components
             ButtonC.interactable = p_Interactable;
             return this;
         }
+
         /// <summary>
         /// Set overflow mode
         /// </summary>
@@ -143,6 +147,7 @@ namespace CP_SDK.UI.Components
             TextC.SetOverflowMode(p_OverflowMode);
             return this;
         }
+
         /// <summary>
         /// Set button text
         /// </summary>
@@ -153,6 +158,7 @@ namespace CP_SDK.UI.Components
             TextC.SetText(p_Text);
             return this;
         }
+
         /// <summary>
         /// Set tooltip
         /// </summary>

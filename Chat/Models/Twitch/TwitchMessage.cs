@@ -1,5 +1,5 @@
-﻿using CP_SDK.Chat.Interfaces;
-using System;
+﻿using System;
+using CP_SDK.Chat.Interfaces;
 
 namespace CP_SDK.Chat.Models.Twitch
 {
@@ -25,9 +25,6 @@ namespace CP_SDK.Chat.Models.Twitch
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public object Clone()
-        {
-            return this.MemberwiseClone();
-        }
+        public object Clone() => MemberwiseClone();
     }
 }

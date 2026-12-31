@@ -1,11 +1,11 @@
-﻿using CP_SDK.Chat.Interfaces;
-using CP_SDK.Chat.Models;
-using CP_SDK.Chat.Models.Twitch;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Chat.Models;
+using CP_SDK.Chat.Models.Twitch;
 
 namespace CP_SDK.Chat.Services.Twitch
 {
@@ -14,20 +14,23 @@ namespace CP_SDK.Chat.Services.Twitch
     /// </summary>
     public class TwitchDataProvider
     {
-        private SemaphoreSlim   m_GlobalLock        = new SemaphoreSlim(1, 1), m_ChannelLock = new SemaphoreSlim(1, 1);
-        private HashSet<string> m_ChannelDataCached = new HashSet<string>();
+        private readonly SemaphoreSlim   m_GlobalLock        = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim   m_ChannelLock       = new SemaphoreSlim(1, 1);
+        private readonly HashSet<string> m_ChannelDataCached = new HashSet<string>();
 
-        private ChatPlexGradientNamesDataProvider   m_ChatPlexGradientNamesDataProvider = new ChatPlexGradientNamesDataProvider("https://data.chatplex.org/twitch_gradient_names.json");
-        private TwitchBadgeProvider                 m_TwitchBadgeProvider               = new TwitchBadgeProvider();
-        private TwitchCheermoteProvider             m_TwitchCheermoteProvider           = new TwitchCheermoteProvider();
-        private BTTVDataProvider                    m_BTTVDataProvider                  = new BTTVDataProvider();
-        private FFZDataProvider                     m_FFZDataProvider                   = new FFZDataProvider();
-        private _7TVDataProvider                    m_7TVDataProvider                   = new _7TVDataProvider();
+        private readonly ChatPlexGradientNamesDataProvider m_ChatPlexGradientNamesDataProvider =
+            new ChatPlexGradientNamesDataProvider("https://data.chatplex.org/twitch_gradient_names.json");
+
+        private readonly TwitchBadgeProvider     m_TwitchBadgeProvider     = new TwitchBadgeProvider();
+        private readonly TwitchCheermoteProvider m_TwitchCheermoteProvider = new TwitchCheermoteProvider();
+        private readonly BTTVDataProvider        m_BTTVDataProvider        = new BTTVDataProvider();
+        private readonly FFZDataProvider         m_FFZDataProvider         = new FFZDataProvider();
+        private readonly _7TVDataProvider        m_7TVDataProvider         = new _7TVDataProvider();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public bool IsReady { get; internal set; } = false;
+        public bool IsReady { get; internal set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -43,7 +46,8 @@ namespace CP_SDK.Chat.Services.Twitch
 
                 try
                 {
-                    await m_ChatPlexGradientNamesDataProvider.TryRequestResources(null, null, p_Token).ConfigureAwait(false);
+                    await m_ChatPlexGradientNamesDataProvider.TryRequestResources(null, null, p_Token)
+                        .ConfigureAwait(false);
                     await m_TwitchBadgeProvider.TryRequestResources(null, null, p_Token).ConfigureAwait(false);
                     await m_BTTVDataProvider.TryRequestResources(null, null, p_Token).ConfigureAwait(false);
                     await m_FFZDataProvider.TryRequestResources(null, null, p_Token).ConfigureAwait(false);
@@ -52,7 +56,7 @@ namespace CP_SDK.Chat.Services.Twitch
                 }
                 catch (Exception l_Exception)
                 {
-                    ChatPlexSDK.Logger.Error($"An exception occurred while trying to request global Twitch resources.");
+                    ChatPlexSDK.Logger.Error("An exception occurred while trying to request global Twitch resources.");
                     ChatPlexSDK.Logger.Error(l_Exception);
                 }
                 finally
@@ -70,7 +74,10 @@ namespace CP_SDK.Chat.Services.Twitch
         /// </summary>
         /// <param name="p_Channel">Channel instance</param>
         /// <param name="p_OnChannelResourceDataCached">Callback</param>
-        public void TryRequestChannelResources(IChatChannel p_Channel, string p_Token, Action<Dictionary<string, IChatResourceData>> p_OnChannelResourceDataCached)
+        public void TryRequestChannelResources(
+            IChatChannel                                  p_Channel,
+            string                                        p_Token,
+            Action<Dictionary<string, IChatResourceData>> p_OnChannelResourceDataCached)
         {
             Task.Run(async () =>
             {
@@ -80,41 +87,48 @@ namespace CP_SDK.Chat.Services.Twitch
                 {
                     if (!m_ChannelDataCached.Contains(p_Channel.Id))
                     {
-                        var l_ChannelID     = p_Channel.AsTwitchChannel().Roomstate.RoomId;
-                        var l_ChannelName   = p_Channel.Id;
+                        string l_ChannelID   = p_Channel.AsTwitchChannel().Roomstate.RoomId;
+                        string l_ChannelName = p_Channel.Id;
 
-                        await m_TwitchBadgeProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token).ConfigureAwait(false);
-                        await m_TwitchCheermoteProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token).ConfigureAwait(false);
-                        await m_BTTVDataProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token).ConfigureAwait(false);
-                        await m_FFZDataProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token).ConfigureAwait(false);
-                        await m_7TVDataProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token).ConfigureAwait(false);
+                        await m_TwitchBadgeProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token)
+                            .ConfigureAwait(false);
+                        await m_TwitchCheermoteProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token)
+                            .ConfigureAwait(false);
+                        await m_BTTVDataProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token)
+                            .ConfigureAwait(false);
+                        await m_FFZDataProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token)
+                            .ConfigureAwait(false);
+                        await m_7TVDataProvider.TryRequestResources(l_ChannelID, l_ChannelName, p_Token)
+                            .ConfigureAwait(false);
 
                         var l_Result = new Dictionary<string, IChatResourceData>();
 
                         m_TwitchBadgeProvider.Resources.ToList().ForEach(x =>
                         {
-                            var l_Parts = x.Key.Split(new char[] { '_' }, 2);
+                            string[] l_Parts = x.Key.Split(new[] { '_' }, 2);
                             l_Result[$"{x.Value.Type}_{(l_Parts.Length > 1 ? l_Parts[1] : l_Parts[0])}"] = x.Value;
                         });
                         m_TwitchCheermoteProvider.Resources.ToList().ForEach(x =>
                         {
-                            var l_Parts = x.Key.Split(new char[] { '_' }, 2);
-                            foreach (var l_Tier in x.Value.Tiers)
-                                l_Result[$"{l_Tier.Type}_{(l_Parts.Length > 1 ? l_Parts[1] : l_Parts[0])}{l_Tier.MinBits}"] = l_Tier;
+                            string[] l_Parts = x.Key.Split(new[] { '_' }, 2);
+                            foreach (TwitchCheermoteTier l_Tier in x.Value.Tiers)
+                                l_Result[
+                                        $"{l_Tier.Type}_{(l_Parts.Length > 1 ? l_Parts[1] : l_Parts[0])}{l_Tier.MinBits}"] =
+                                    l_Tier;
                         });
                         m_BTTVDataProvider.Resources.ToList().ForEach(x =>
                         {
-                            var l_Parts = x.Key.Split(new char[] { '_' }, 2);
+                            string[] l_Parts = x.Key.Split(new[] { '_' }, 2);
                             l_Result[$"{x.Value.Type}_{(l_Parts.Length > 1 ? l_Parts[1] : l_Parts[0])}"] = x.Value;
                         });
                         m_FFZDataProvider.Resources.ToList().ForEach(x =>
                         {
-                            var l_Parts = x.Key.Split(new char[] { '_' }, 2);
+                            string[] l_Parts = x.Key.Split(new[] { '_' }, 2);
                             l_Result[$"{x.Value.Type}_{(l_Parts.Length > 1 ? l_Parts[1] : l_Parts[0])}"] = x.Value;
                         });
                         m_7TVDataProvider.Resources.ToList().ForEach(x =>
                         {
-                            var l_Parts = x.Key.Split(new char[] { '_' }, 2);
+                            string[] l_Parts = x.Key.Split(new[] { '_' }, 2);
                             l_Result[$"{x.Value.Type}_{(l_Parts.Length > 1 ? l_Parts[1] : l_Parts[0])}"] = x.Value;
                         });
 
@@ -127,7 +141,8 @@ namespace CP_SDK.Chat.Services.Twitch
                 }
                 catch (Exception l_Exception)
                 {
-                    ChatPlexSDK.Logger.Error($"An exception occurred while trying to request Twitch channel resources for {p_Channel.Id}.");
+                    ChatPlexSDK.Logger.Error(
+                        $"An exception occurred while trying to request Twitch channel resources for {p_Channel.Id}.");
                     ChatPlexSDK.Logger.Error(l_Exception);
                 }
                 finally
@@ -136,6 +151,7 @@ namespace CP_SDK.Chat.Services.Twitch
                 }
             }).ConfigureAwait(false);
         }
+
         /// <summary>
         /// Release channel
         /// </summary>
@@ -152,7 +168,8 @@ namespace CP_SDK.Chat.Services.Twitch
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"An exception occurred while trying to release Twitch channel resources for {p_Channel.Id}.");
+                ChatPlexSDK.Logger.Error(
+                    $"An exception occurred while trying to release Twitch channel resources for {p_Channel.Id}.");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
             finally
@@ -174,12 +191,13 @@ namespace CP_SDK.Chat.Services.Twitch
         internal bool TryGetUserDisplayName(string p_UserID, string p_Default, out string p_PaintedName)
         {
             if (m_ChatPlexGradientNamesDataProvider.TryGetUserDisplayName(p_UserID, p_Default, out p_PaintedName)
-                || m_7TVDataProvider.TryGetUserDisplayName(p_UserID, p_Default, out p_PaintedName))
+             || m_7TVDataProvider.TryGetUserDisplayName(p_UserID, p_Default, out p_PaintedName))
                 return true;
 
             p_PaintedName = p_Default;
             return false;
         }
+
         /// <summary>
         /// Get third party emote
         /// </summary>
@@ -189,14 +207,15 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <returns></returns>
         internal bool TryGetThirdPartyEmote(string p_Word, string p_Channel, out ChatResourceData p_Data)
         {
-            if (  m_BTTVDataProvider.TryGetResource(p_Word, p_Channel, out p_Data)
-                || m_FFZDataProvider.TryGetResource(p_Word, p_Channel, out p_Data)
-                || m_7TVDataProvider.TryGetResource(p_Word, p_Channel, out p_Data))
+            if (m_BTTVDataProvider.TryGetResource(p_Word, p_Channel, out p_Data)
+             || m_FFZDataProvider.TryGetResource(p_Word, p_Channel, out p_Data)
+             || m_7TVDataProvider.TryGetResource(p_Word, p_Channel, out p_Data))
                 return true;
 
             p_Data = null;
             return false;
         }
+
         /// <summary>
         /// Try get cheermote
         /// </summary>
@@ -208,7 +227,7 @@ namespace CP_SDK.Chat.Services.Twitch
         internal bool TryGetCheermote(string p_Word, string p_RoomID, out TwitchCheermoteData p_Data, out int p_NumBits)
         {
             p_NumBits = 0;
-            p_Data = null;
+            p_Data    = null;
 
             if (string.IsNullOrEmpty(p_RoomID))
                 return false;
@@ -239,6 +258,7 @@ namespace CP_SDK.Chat.Services.Twitch
 
             return false;
         }
+
         /// <summary>
         /// Try get badge info
         /// </summary>

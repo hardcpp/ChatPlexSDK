@@ -9,8 +9,8 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CColorInput : MonoBehaviour
     {
-        public abstract RectTransform   RTransform  { get; }
-        public abstract LayoutElement   LElement    { get; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -41,12 +41,14 @@ namespace CP_SDK.UI.Components
         /// <param name="p_Support">New state</param>
         /// <returns></returns>
         public abstract CColorInput SetAlphaSupport(bool p_Support);
+
         /// <summary>
         /// Set interactable state
         /// </summary>
         /// <param name="p_Interactable">New state</param>
         /// <returns></returns>
         public abstract CColorInput SetInteractable(bool p_Interactable);
+
         /// <summary>
         /// Set value
         /// </summary>

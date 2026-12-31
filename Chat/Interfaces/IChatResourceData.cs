@@ -6,14 +6,14 @@ namespace CP_SDK.Chat.Interfaces
     {
         Emote,
         Cheermote,
-        Badge,
+        Badge
     }
 
     public interface IChatResourceData
     {
-        string                      Uri         { get; }
-        EAnimationType              Animation   { get; }
-        EChatResourceCategory       Category    { get; }
-        string                      Type        { get; }
+        string                Uri       { get; }
+        EAnimationType        Animation { get; }
+        EChatResourceCategory Category  { get; }
+        string                Type      { get; }
     }
 }
