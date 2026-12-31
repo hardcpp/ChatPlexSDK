@@ -170,7 +170,7 @@ namespace CP_SDK.Chat
         /// <summary>
         /// Chat multiplexer
         /// </summary>
-        public static ChatServiceMultiplexer Multiplexer => Multiplexer;
+        public static ChatServiceMultiplexer Multiplexer => m_ChatCoreMutiplixer;
 
         /// <summary>
         /// Discrete OnTextMessageReceived
