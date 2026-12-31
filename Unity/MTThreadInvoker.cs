@@ -31,9 +31,16 @@ namespace CP_SDK.Unity
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
+        /// Guards m_Queues, m_FrontQueue, m_Queued, m_RunCondition and m_UpdateThread.
+        /// A dedicated lock object is required: locking on m_Queues itself breaks as soon
+        /// as Destroy() replaces that array, splitting mutual exclusion between threads.
+        /// </summary>
+        private static readonly object m_Lock = new object();
+
+        /// <summary>
         /// Run condition
         /// </summary>
-        private static bool m_RunCondition;
+        private static volatile bool m_RunCondition;
 
         /// <summary>
         /// Update thread
@@ -63,14 +70,17 @@ namespace CP_SDK.Unity
         /// </summary>
         internal static void Initialize()
         {
-            if (m_UpdateThread != null)
-                return;
+            lock (m_Lock)
+            {
+                if (m_UpdateThread != null)
+                    return;
 
-            m_RunCondition = true;
+                m_RunCondition = true;
 
-            m_UpdateThread              = new Thread(Update);
-            m_UpdateThread.IsBackground = true;
-            m_UpdateThread.Start();
+                m_UpdateThread              = new Thread(Update);
+                m_UpdateThread.IsBackground = true;
+                m_UpdateThread.Start();
+            }
         }
 
         /// <summary>
@@ -78,15 +88,39 @@ namespace CP_SDK.Unity
         /// </summary>
         internal static void Destroy()
         {
-            if (m_UpdateThread == null)
-                return;
+            Thread l_UpdateThread;
 
-            m_RunCondition = false;
-            m_UpdateThread.Join();
-            m_UpdateThread = null;
+            lock (m_Lock)
+            {
+                if (m_UpdateThread == null)
+                    return;
 
-            /// Clear queues
-            m_Queues = new Queue[2] { new Queue(), new Queue() };
+                m_RunCondition = false;
+                l_UpdateThread = m_UpdateThread;
+
+                /// Keep m_UpdateThread set until the worker has exited, so a
+                /// concurrent Initialize() cannot start a second worker that
+                /// Destroy() would then wipe out when resetting the queues.
+                if (Thread.CurrentThread != l_UpdateThread)
+                    m_UpdateThread = null;
+            }
+
+            /// Join outside the lock: a running action may still enqueue, and
+            /// joining while holding m_Lock would deadlock against that enqueue.
+            /// Skipped when called from the worker thread itself: Join() on the
+            /// current thread would wait forever; the loop exits on its own.
+            if (Thread.CurrentThread != l_UpdateThread)
+                l_UpdateThread.Join();
+
+            lock (m_Lock)
+            {
+                m_Queued       = false;
+                m_FrontQueue   = 0;
+                m_UpdateThread = null;
+
+                /// Clear queues
+                m_Queues = new Queue[2] { new Queue(), new Queue() };
+            }
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -102,19 +136,30 @@ namespace CP_SDK.Unity
             if (p_Action == null)
                 return;
 
-            lock (m_Queues)
+            bool l_Overflow = false;
+
+            lock (m_Lock)
             {
+                if (!m_RunCondition)
+                    return;
+
                 Queue l_Queue = m_Queues[m_FrontQueue];
                 if (l_Queue.WritePos >= MAX_QUEUE_SIZE)
                 {
-                    ChatPlexSDK.Logger.Error(
-                        "[CP_SDK.Unity][MTThreadInvoker.EnqueueOnThread] Too many actions pushed!");
-                    return;
+                    l_Overflow = true;
                 }
-
-                l_Queue.Data[l_Queue.WritePos++] = p_Action;
-                m_Queued                         = true;
+                else
+                {
+                    l_Queue.Data[l_Queue.WritePos++] = p_Action;
+                    m_Queued                         = true;
+                }
             }
+
+            /// Log outside the lock: a blocking file write must not stall
+            /// every other producer waiting on m_Lock.
+            if (l_Overflow)
+                ChatPlexSDK.Logger.Error(
+                    "[CP_SDK.Unity][MTThreadInvoker.EnqueueOnThread] Too many actions pushed!");
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -125,6 +170,10 @@ namespace CP_SDK.Unity
         /// </summary>
         private static void Update()
         {
+#if DEBUG
+            ChatPlexSDK.Logger.Debug("[CP_SDK.Unity][MTThreadInvoker.Update] Worker started.");
+#endif
+
             while (m_RunCondition)
             {
                 if (!m_Queued)
@@ -133,52 +182,58 @@ namespace CP_SDK.Unity
                     continue;
                 }
 
-                int l_QueueToHandle  = m_FrontQueue;
-                int l_NextFrontQueue = (m_FrontQueue + 1) & 1;
+                Queue l_Queue;
+                int   l_Count;
 
-                lock (m_Queues)
+                lock (m_Lock)
                 {
-                    m_FrontQueue = l_NextFrontQueue;
-                    m_Queued     = false;
+                    /// Re-check under the lock: work may have been queued (and
+                    /// m_Queued set) between the volatile check above and here,
+                    /// or Destroy() may have stopped the thread in between.
+                    if (!m_Queued || !m_RunCondition)
+                        continue;
+
+                    /// Swap the front queue and claim the previous one. Enqueues
+                    /// from this point on go to the new front queue, so the
+                    /// claimed queue's WritePos is stable and can be drained
+                    /// without holding the lock.
+                    l_Queue        = m_Queues[m_FrontQueue];
+                    m_FrontQueue   = (m_FrontQueue + 1) & 1;
+                    m_Queued       = false;
+                    l_Count        = l_Queue.WritePos;
+                    l_Queue.WritePos = 0;
                 }
 
-                Queue l_Queue = m_Queues[l_QueueToHandle];
-                int   l_Count = l_Queue.WritePos;
-                int   l_I     = 0;
+#if DEBUG
+                ChatPlexSDK.Logger.Debug($"[CP_SDK.Unity][MTThreadInvoker.Update] Claiming {l_Count} actions.");
+#endif
 
-                do
+                for (int l_I = 0; l_I < l_Count; ++l_I)
                 {
+                    Action l_Action = l_Queue.Data[l_I];
+                    l_Queue.Data[l_I] = null;
+
                     try
                     {
-                        l_Queue.Data[l_I]();
+                        l_Action();
                     }
                     catch (Exception l_Exception)
                     {
                         ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTThreadInvoker.Update] Error:");
                         ChatPlexSDK.Logger.Error(l_Exception);
                     }
-
-                    ++l_I;
-                } while (l_I < l_Count);
-
-                if (l_I < l_Count)
-                {
-                    int   l_ToCopy     = l_Count - l_I;
-                    Queue l_FrontQueue = m_Queues[m_FrontQueue];
-
-                    lock (m_Queues)
-                    {
-                        Array.Copy(l_Queue.Data, l_I, l_FrontQueue.Data, l_FrontQueue.WritePos, l_ToCopy);
-                        l_FrontQueue.WritePos += l_ToCopy;
-                        m_Queued              =  true;
-                    }
                 }
 
-                Array.Clear(l_Queue.Data, 0, l_Count);
-                l_Queue.WritePos = 0;
+#if DEBUG
+                ChatPlexSDK.Logger.Debug("[CP_SDK.Unity][MTThreadInvoker.Update] Batch drained.");
+#endif
 
                 Thread.Sleep(10);
             }
+
+#if DEBUG
+            ChatPlexSDK.Logger.Debug("[CP_SDK.Unity][MTThreadInvoker.Update] Worker exiting.");
+#endif
         }
     }
 }

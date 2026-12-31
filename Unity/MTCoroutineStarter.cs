@@ -21,8 +21,22 @@ namespace CP_SDK.Unity
         /// </summary>
         private static MTCoroutineStarter m_Instance;
 
+        /// <summary>
+        /// Whether a living invoker exists. EnqueueFromThread() runs on background
+        /// threads, so it must gate on this plain managed flag: checking
+        /// `!m_Instance` touches a Unity native object off the main thread.
+        /// </summary>
+        private static volatile bool m_Active;
+
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// Guards m_Queues, m_FrontQueue and m_Queued. A dedicated lock object
+        /// is required: locking on m_Queues itself breaks as soon as Destroy()
+        /// replaces that array.
+        /// </summary>
+        private static readonly object m_Lock = new object();
 
         /// <summary>
         /// Queues instance
@@ -59,48 +73,49 @@ namespace CP_SDK.Unity
             if (!m_Queued)
                 return;
 
-            int l_QueueToHandle  = m_FrontQueue;
-            int l_NextFrontQueue = (m_FrontQueue + 1) & 1;
+            Queue l_Queue;
+            int   l_Count;
 
-            lock (m_Queues)
+            lock (m_Lock)
             {
-                m_FrontQueue = l_NextFrontQueue;
-                m_Queued     = false;
+                /// Re-check under the lock: work may have been queued between
+                /// the volatile check above and here.
+                if (!m_Queued)
+                    return;
+
+                /// Swap the front queue and claim the previous one. Enqueues
+                /// from this point on go to the new front queue, so the
+                /// claimed queue's WritePos is stable and can be drained
+                /// without holding the lock.
+                l_Queue        = m_Queues[m_FrontQueue];
+                m_FrontQueue   = (m_FrontQueue + 1) & 1;
+                m_Queued       = false;
+                l_Count        = l_Queue.WritePos;
+                l_Queue.WritePos = 0;
             }
 
-            Queue l_Queue = m_Queues[l_QueueToHandle];
-            int   l_Count = l_Queue.WritePos;
-            int   l_I     = 0;
+#if DEBUG
+            ChatPlexSDK.Logger.Debug($"[CP_SDK.Unity][MTCoroutineStarter.Update] Claiming {l_Count} coroutines.");
+#endif
 
-            do
+            for (int l_I = 0; l_I < l_Count; ++l_I)
             {
+                IEnumerator l_Coroutine = l_Queue.Data[l_I];
+                l_Queue.Data[l_I]       = null;
+
                 try
                 {
-                    m_Instance.StartCoroutine(l_Queue.Data[l_I]);
+                    m_Instance.StartCoroutine(l_Coroutine);
                 }
                 catch (Exception l_Exception)
                 {
                     ChatPlexSDK.Logger.Error(l_Exception);
                 }
-
-                ++l_I;
-            } while (l_I < l_Count);
-
-            if (l_I < l_Count)
-            {
-                int   l_ToCopy     = l_Count - l_I;
-                Queue l_FrontQueue = m_Queues[m_FrontQueue];
-
-                lock (m_Queues)
-                {
-                    Array.Copy(l_Queue.Data, l_I, l_FrontQueue.Data, l_FrontQueue.WritePos, l_ToCopy);
-                    l_FrontQueue.WritePos += l_ToCopy;
-                    m_Queued              =  true;
-                }
             }
 
-            Array.Clear(l_Queue.Data, 0, l_Count);
-            l_Queue.WritePos = 0;
+#if DEBUG
+            ChatPlexSDK.Logger.Debug("[CP_SDK.Unity][MTCoroutineStarter.Update] Batch drained.");
+#endif
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -115,6 +130,7 @@ namespace CP_SDK.Unity
             {
                 m_Instance = new GameObject("[CP_SDK.Unity.MTCoroutineStarter]").AddComponent<MTCoroutineStarter>();
                 DontDestroyOnLoad(m_Instance.gameObject);
+                m_Active = true;
             }
         }
 
@@ -126,11 +142,18 @@ namespace CP_SDK.Unity
             if (!m_Instance)
                 return;
 
+            m_Active = false;
+
+            lock (m_Lock)
+            {
+                /// Clear queues
+                m_Queues     = new Queue[2] { new Queue(), new Queue() };
+                m_FrontQueue = 0;
+                m_Queued     = false;
+            }
+
             Destroy(m_Instance.gameObject);
             m_Instance = null;
-
-            /// Clear queues
-            m_Queues = new Queue[2] { new Queue(), new Queue() };
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -146,18 +169,30 @@ namespace CP_SDK.Unity
             if (p_Coroutine == null)
                 return;
 
-            lock (m_Queues)
+            bool l_Overflow = false;
+
+            lock (m_Lock)
             {
+                /// Never queue work that no living invoker will ever drain.
+                if (!m_Active)
+                    return;
+
                 Queue l_Queue = m_Queues[m_FrontQueue];
                 if (l_Queue.WritePos >= MAX_QUEUE_SIZE)
                 {
-                    ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTCoroutineStarter.Enqueue] Too many coroutines pushed!");
-                    return;
+                    l_Overflow = true;
                 }
-
-                l_Queue.Data[l_Queue.WritePos++] = p_Coroutine;
-                m_Queued                         = true;
+                else
+                {
+                    l_Queue.Data[l_Queue.WritePos++] = p_Coroutine;
+                    m_Queued                         = true;
+                }
             }
+
+            /// Log outside the lock: a blocking file write must not stall
+            /// every other producer waiting on m_Lock.
+            if (l_Overflow)
+                ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTCoroutineStarter.Enqueue] Too many coroutines pushed!");
         }
 
         /// <summary>
