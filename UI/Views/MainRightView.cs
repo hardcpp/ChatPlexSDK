@@ -1,5 +1,8 @@
-﻿using CP_SDK.XUI;
-using System.Reflection;
+﻿using System.Reflection;
+using CP_SDK.Unity;
+using CP_SDK.XUI;
+using UnityEngine;
+using Resources = CP_SDK.Misc.Resources;
 
 namespace CP_SDK.UI.Views
 {
@@ -11,22 +14,22 @@ namespace CP_SDK.UI.Views
         /// <summary>
         /// On view creation
         /// </summary>
-        protected override sealed void OnViewCreation()
+        protected override void OnViewCreation()
         {
-            var l_Bytes  = Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK._Resources.ChatPlexLogoTransparent.png");
-            var l_Sprite = Unity.SpriteU.CreateFromRaw(l_Bytes);
+            byte[] l_Bytes = Resources.FromRelPath(Assembly.GetExecutingAssembly(),
+                                                   "CP_SDK._Resources.ChatPlexLogoTransparent.png");
+            Sprite l_Sprite = SpriteU.CreateFromRaw(l_Bytes);
 
             Templates.FullRectLayout(
-                Templates.TitleBar("Powered By"),
-
-                XUIPrimaryButton.Make("")
-                    .SetBackgroundSprite(null)
-                    .SetIconSprite(l_Sprite)
-                    .SetWidth(52)
-                    .SetHeight(52)
-            )
-            .SetBackground(true, null, true)
-            .BuildUI(transform);
+                    Templates.TitleBar("Powered By"),
+                    XUIPrimaryButton.Make("")
+                        .SetBackgroundSprite(null)
+                        .SetIconSprite(l_Sprite)
+                        .SetWidth(52)
+                        .SetHeight(52)
+                )
+                .SetBackground(true, null, true)
+                .BuildUI(transform);
         }
     }
 }

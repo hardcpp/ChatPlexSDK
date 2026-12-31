@@ -1,13 +1,14 @@
-﻿using Newtonsoft.Json;
-using System;
+﻿using System;
 using System.IO;
+using CP_SDK.Config;
+using Newtonsoft.Json;
 
 namespace CP_SDK
 {
     /// <summary>
     /// ChatPlex SDK config
     /// </summary>
-    internal class ChatPlexServiceConfig : Config.JsonConfig<ChatPlexServiceConfig>
+    internal class ChatPlexServiceConfig : JsonConfig<ChatPlexServiceConfig>
     {
         [JsonProperty] internal string Token = "";
 
@@ -19,9 +20,11 @@ namespace CP_SDK
         /// </summary>
         /// <returns></returns>
         public override string GetRelativePath()
-            => $"ChatPlexService";
+            => "ChatPlexService";
+
         public override string GetFullPath()
-            => System.IO.Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ".ChatPlex", $"{GetRelativePath()}.json"));
+            => Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                                         ".ChatPlex", $"{GetRelativePath()}.json"));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////

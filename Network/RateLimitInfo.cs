@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using CP_SDK.Misc;
 #if CP_SDK_UNITY
 using UnityEngine.Networking;
 #endif
@@ -17,10 +18,12 @@ namespace CP_SDK.Network
         /// Total allowed requests for a given time window
         /// </summary>
         public int Limit { get; private set; }
+
         /// <summary>
         /// Number of requests remaining
         /// </summary>
         public int Remaining { get; private set; }
+
         /// <summary>
         /// Time at which rate limit window resets
         /// </summary>
@@ -40,13 +43,13 @@ namespace CP_SDK.Network
             if (p_Response == null)
                 throw new ArgumentNullException(nameof(p_Response));
 
-            var l_Headers = GetTransformedHeaders(p_Response);
+            Dictionary<string, string> l_Headers = GetTransformedHeaders(p_Response);
 
-            return new RateLimitInfo()
+            return new RateLimitInfo
             {
-                Limit       = GetLimit(l_Headers),
-                Remaining   = GetRemaining(l_Headers),
-                Reset       = GetReset(l_Headers),
+                Limit     = GetLimit(l_Headers),
+                Remaining = GetRemaining(l_Headers),
+                Reset     = GetReset(l_Headers)
             };
         }
 #if CP_SDK_UNITY
@@ -61,12 +64,13 @@ namespace CP_SDK.Network
             if (p_Request == null)
                 throw new ArgumentNullException(nameof(p_Request));
 
-            var l_Headers = GetTransformedHeaders(p_Request);
+            Dictionary<string, string> l_Headers = GetTransformedHeaders(p_Request);
 
-            return new RateLimitInfo() {
-                Limit       = GetLimit(l_Headers),
-                Remaining   = GetRemaining(l_Headers),
-                Reset       = GetReset(l_Headers),
+            return new RateLimitInfo
+            {
+                Limit     = GetLimit(l_Headers),
+                Remaining = GetRemaining(l_Headers),
+                Reset     = GetReset(l_Headers)
             };
         }
 #endif
@@ -83,7 +87,7 @@ namespace CP_SDK.Network
         {
             var l_Result = new Dictionary<string, string>();
 
-            foreach (var l_KVP in p_Response.Headers)
+            foreach (KeyValuePair<string, IEnumerable<string>> l_KVP in p_Response.Headers)
             {
                 if (l_KVP.Value.FirstOrDefault().Contains(","))
                     l_Result.Add(l_KVP.Key, l_KVP.Value.FirstOrDefault().Split(',').FirstOrDefault()?.Trim());
@@ -101,10 +105,10 @@ namespace CP_SDK.Network
         /// <returns></returns>
         private static Dictionary<string, string> GetTransformedHeaders(UnityWebRequest p_Request)
         {
-            var l_Result        = new Dictionary<string, string>();
-            var l_BaseHeaders   = p_Request.GetResponseHeaders();
+            var                        l_Result      = new Dictionary<string, string>();
+            Dictionary<string, string> l_BaseHeaders = p_Request.GetResponseHeaders();
 
-            foreach (var l_KVP in l_BaseHeaders)
+            foreach (KeyValuePair<string, string> l_KVP in l_BaseHeaders)
             {
                 if (l_KVP.Value.Contains(","))
                     l_Result.Add(l_KVP.Key, l_KVP.Value.Split(',').FirstOrDefault()?.Trim());
@@ -126,23 +130,23 @@ namespace CP_SDK.Network
         /// <returns></returns>
         private static int GetLimit(Dictionary<string, string> p_TransformedHeaders)
         {
-            foreach (var l_KVP in p_TransformedHeaders)
+            foreach (KeyValuePair<string, string> l_KVP in p_TransformedHeaders)
             {
-                var l_Lower = l_KVP.Key.ToLower();
-                if (   l_Lower == "x-rate-limit-limit" || l_Lower == "x-ratelimit-limit"
-                    || l_Lower == "rate-limit-limit"   || l_Lower == "ratelimit-limit"
-                    || l_Lower == "x-rate-limit-total" || l_Lower == "x-ratelimit-total"
-                    || l_Lower == "rate-limit-total"   || l_Lower == "ratelimit-total")
+                string l_Lower = l_KVP.Key.ToLower();
+                if (l_Lower == "x-rate-limit-limit" || l_Lower == "x-ratelimit-limit"
+                                                    || l_Lower == "rate-limit-limit"   || l_Lower == "ratelimit-limit"
+                                                    || l_Lower == "x-rate-limit-total" || l_Lower == "x-ratelimit-total"
+                                                    || l_Lower == "rate-limit-total"   || l_Lower == "ratelimit-total")
                 {
-                    if (int.TryParse(l_KVP.Value, out var l_Value))
+                    if (int.TryParse(l_KVP.Value, out int l_Value))
                         return l_Value;
-                    else
-                        return -1;
+                    return -1;
                 }
             }
 
             return -1;
         }
+
         /// <summary>
         /// Get remaining value from header
         /// </summary>
@@ -150,21 +154,22 @@ namespace CP_SDK.Network
         /// <returns></returns>
         private static int GetRemaining(Dictionary<string, string> p_TransformedHeaders)
         {
-            foreach (var l_KVP in p_TransformedHeaders)
+            foreach (KeyValuePair<string, string> l_KVP in p_TransformedHeaders)
             {
-                var l_Lower = l_KVP.Key.ToLower();
-                if (   l_Lower == "x-rate-limit-remaining" || l_Lower == "x-ratelimit-remaining"
-                    || l_Lower == "rate-limit-remaining"   || l_Lower == "ratelimit-remaining")
+                string l_Lower = l_KVP.Key.ToLower();
+                if (l_Lower == "x-rate-limit-remaining" || l_Lower == "x-ratelimit-remaining"
+                                                        || l_Lower == "rate-limit-remaining" ||
+                                                           l_Lower == "ratelimit-remaining")
                 {
-                    if (int.TryParse(l_KVP.Value, out var l_Value))
+                    if (int.TryParse(l_KVP.Value, out int l_Value))
                         return l_Value;
-                    else
-                        return -1;
+                    return -1;
                 }
             }
 
             return -1;
         }
+
         /// <summary>
         /// Get reset time from header
         /// </summary>
@@ -172,19 +177,19 @@ namespace CP_SDK.Network
         /// <returns></returns>
         private static DateTime GetReset(Dictionary<string, string> p_TransformedHeaders)
         {
-            foreach (var l_KVP in p_TransformedHeaders)
+            foreach (KeyValuePair<string, string> l_KVP in p_TransformedHeaders)
             {
-                var l_Lower = l_KVP.Key.ToLower();
-                if (   l_Lower == "x-rate-limit-reset" || l_Lower == "x-ratelimit-reset"
-                    || l_Lower == "rate-limit-reset"   || l_Lower == "ratelimit-reset")
+                string l_Lower = l_KVP.Key.ToLower();
+                if (l_Lower == "x-rate-limit-reset" || l_Lower == "x-ratelimit-reset"
+                                                    || l_Lower == "rate-limit-reset" || l_Lower == "ratelimit-reset")
                 {
-                    if (!long.TryParse(l_KVP.Value, out var l_Value))
+                    if (!long.TryParse(l_KVP.Value, out long l_Value))
                         return DateTime.Now.AddSeconds(2);
 
                     if (l_Value < 1000000000)
-                        return Misc.Time.FromUnixTime(Misc.Time.UnixTimeNow() + l_Value);
+                        return Time.FromUnixTime(Time.UnixTimeNow() + l_Value);
 
-                    return Misc.Time.FromUnixTime(l_Value);
+                    return Time.FromUnixTime(l_Value);
                 }
             }
 

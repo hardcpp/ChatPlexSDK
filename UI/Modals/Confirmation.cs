@@ -1,5 +1,6 @@
-﻿using CP_SDK.XUI;
-using System;
+﻿using System;
+using CP_SDK.XUI;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,8 +11,8 @@ namespace CP_SDK.UI.Modals
     /// </summary>
     public sealed class Confirmation : IModal
     {
-        private XUIText         m_Message;
-        private Action<bool>    m_Callback;
+        private Action<bool> m_Callback;
+        private XUIText      m_Message;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -25,31 +26,31 @@ namespace CP_SDK.UI.Modals
                 return;
 
             Templates.ModalRectLayout(
-                XUIHLayout.Make(
-                    XUIText.Make("Message...")
-                        .SetAlign(TMPro.TextAlignmentOptions.Top)
-                        .SetColor(Color.yellow)
-                        .Bind(ref m_Message)
+                    XUIHLayout.Make(
+                            XUIText.Make("Message...")
+                                .SetAlign(TextAlignmentOptions.Top)
+                                .SetColor(Color.yellow)
+                                .Bind(ref m_Message)
+                        )
+                        .OnReady(x =>
+                        {
+                            x.HOrVLayoutGroup.childForceExpandWidth = true;
+                            x.CSizeFitter.horizontalFit             = ContentSizeFitter.FitMode.Unconstrained;
+                        }),
+                    XUIHLayout.Make(
+                            XUIPrimaryButton.Make("Yes", OnYesButton).SetWidth(20.0f),
+                            XUISecondaryButton.Make("No", OnNoButton).SetWidth(20.0f)
+                        )
+                        .SetPadding(0)
                 )
-                .OnReady(x => {
-                    x.HOrVLayoutGroup.childForceExpandWidth = true;
-                    x.CSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-                }),
-
-                XUIHLayout.Make(
-                    XUIPrimaryButton.Make("Yes", OnYesButton).SetWidth(20.0f),
-                    XUISecondaryButton.Make("No", OnNoButton).SetWidth(20.0f)
-                )
-                .SetPadding(0)
-            )
-            .BuildUI(transform);
+                .BuildUI(transform);
         }
+
         /// <summary>
         /// On modal close
         /// </summary>
         public override void OnClose()
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -76,13 +77,17 @@ namespace CP_SDK.UI.Modals
         {
             VController.CloseModal(this);
 
-            try { m_Callback?.Invoke(true); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI.Modals][Confirmation.OnYesButton] Error:");
+                m_Callback?.Invoke(true);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI.Modals][Confirmation.OnYesButton] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// On button "No" pressed
         /// </summary>
@@ -90,10 +95,13 @@ namespace CP_SDK.UI.Modals
         {
             VController.CloseModal(this);
 
-            try { m_Callback?.Invoke(false); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI.Modals][Confirmation.OnNoButton] Error:");
+                m_Callback?.Invoke(false);
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI.Modals][Confirmation.OnNoButton] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }

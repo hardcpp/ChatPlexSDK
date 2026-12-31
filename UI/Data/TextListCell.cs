@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using CP_SDK.UI.Components;
+using TMPro;
+using UnityEngine;
 
 namespace CP_SDK.UI.Data
 {
@@ -7,7 +9,7 @@ namespace CP_SDK.UI.Data
     /// </summary>
     public class TextListCell : IListCell
     {
-        public Components.CText Text;
+        public CText Text;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -23,7 +25,7 @@ namespace CP_SDK.UI.Data
             base.Build();
 
             Text = UISystem.TextFactory.Create("Text", RTransform);
-            Text.SetAlign(TMPro.TextAlignmentOptions.CaplineLeft);
+            Text.SetAlign(TextAlignmentOptions.CaplineLeft);
             Text.SetMargins(2.0f, 0.0f, 2.0f, 0.0f);
             Text.RTransform.anchorMin = Vector2.zero;
             Text.RTransform.anchorMax = Vector2.one;

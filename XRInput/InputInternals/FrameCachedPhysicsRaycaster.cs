@@ -32,9 +32,10 @@ namespace CP_SDK.XRInput.InputInternals
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private List<FrameCachedPhysicsRaycasterResult> m_CachedRaycasts    = new List<FrameCachedPhysicsRaycasterResult>(100);
-        private int                                     m_LastFrameCount    = -1;
-        private RaycastHit[]                            m_RaycastBuffer     = new RaycastHit[1];
+        private List<FrameCachedPhysicsRaycasterResult> m_CachedRaycasts =
+ new List<FrameCachedPhysicsRaycasterResult>(100);
+        private int                                     m_LastFrameCount = -1;
+        private RaycastHit[]                            m_RaycastBuffer = new RaycastHit[1];
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -95,11 +96,11 @@ namespace CP_SDK.XRInput.InputInternals
 
             m_CachedRaycasts.Add(new FrameCachedPhysicsRaycasterResult()
             {
-                wasHit      = l_WasHit,
-                ray         = p_Ray,
-                hitInfo     = p_HitInfo,
+                wasHit = l_WasHit,
+                ray = p_Ray,
+                hitInfo = p_HitInfo,
                 maxDistance = p_MaxDistance,
-                layerMask   = p_LayerMask
+                layerMask = p_LayerMask
             });
 
             return l_WasHit;

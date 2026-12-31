@@ -14,7 +14,7 @@ namespace CP_SDK.Misc
         /// <returns></returns>
         public static string URLEncodeNoPadding(byte[] p_Buffer)
         {
-            var l_Result = Convert.ToBase64String(p_Buffer);
+            string l_Result = Convert.ToBase64String(p_Buffer);
             l_Result = l_Result.Replace("+", "-");
             l_Result = l_Result.Replace("/", "_");
             l_Result = l_Result.Replace("=", "");

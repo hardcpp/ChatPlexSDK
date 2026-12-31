@@ -1,4 +1,6 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using UnityEngine;
 
 namespace CP_SDK.XUI
@@ -7,22 +9,23 @@ namespace CP_SDK.XUI
     /// CFLayout XUI Element
     /// </summary>
     public class XUIFLayout
-        : IXUIElementWithChilds<XUIFLayout>, IXUIElementReady<XUIFLayout, UI.Components.CFLayout>, IXUIBindable<XUIFLayout>
+        : IXUIElementWithChilds<XUIFLayout>, IXUIElementReady<XUIFLayout, CFLayout>, IXUIBindable<XUIFLayout>
     {
-        private UI.Components.CFLayout m_Element = null;
-
-        private event Action<UI.Components.CFLayout> m_OnReady;
+        private event Action<CFLayout> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform           RTransform  => Element?.RTransform;
-        public          UI.Components.CFLayout  Element     => m_Element;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          CFLayout      Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        protected XUIFLayout(string p_Name, params IXUIElement[] p_Childs) : base(p_Name, p_Childs) { }
+        protected XUIFLayout(string p_Name, params IXUIElement[] p_Childs)
+            : base(p_Name, p_Childs)
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -33,6 +36,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Childs">Child XUI Elements</param>
         public static XUIFLayout Make(params IXUIElement[] p_Childs)
             => new XUIFLayout("XUIFLayout", p_Childs);
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -50,14 +54,18 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element =  UI.UISystem.FLayoutFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.FLayoutFactory.Create(m_InitialName, p_Parent);
 
-            BuildUIChilds(m_Element.transform);
+            BuildUIChilds(Element.transform);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUIFLayout.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUIFLayout.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -70,12 +78,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUIFLayout OnReady(Action<UI.Components.CFLayout> p_Functor)
+        public XUIFLayout OnReady(Action<CFLayout> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -105,13 +114,14 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Width">Width</param>
         /// <returns></returns>
-        public XUIFLayout SetWidth(float p_Width) => OnReady((x) => x.SetWidth(p_Width));
+        public XUIFLayout SetWidth(float p_Width) => OnReady(x => x.SetWidth(p_Width));
+
         /// <summary>
         /// Set preferred height
         /// </summary>
         /// <param name="p_Height">Height</param>
         /// <returns></returns>
-        public XUIFLayout SetHeight(float p_Height) => OnReady((x) => x.SetHeight(p_Height));
+        public XUIFLayout SetHeight(float p_Height) => OnReady(x => x.SetHeight(p_Height));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -121,13 +131,14 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Width">Width</param>
         /// <returns></returns>
-        public XUIFLayout SetMinWidth(float p_Width) => OnReady((x) => x.SetMinWidth(p_Width));
+        public XUIFLayout SetMinWidth(float p_Width) => OnReady(x => x.SetMinWidth(p_Width));
+
         /// <summary>
         /// Set min height
         /// </summary>
         /// <param name="p_Height">Height</param>
         /// <returns></returns>
-        public XUIFLayout SetMinHeight(float p_Height) => OnReady((x) => x.SetMinHeight(p_Height));
+        public XUIFLayout SetMinHeight(float p_Height) => OnReady(x => x.SetMinHeight(p_Height));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -138,6 +149,7 @@ namespace CP_SDK.XUI
         /// <param name="p_ChildAlign">New alignment</param>
         /// <returns></returns>
         public XUIFLayout SetChildAlign(TextAnchor p_ChildAlign) => OnReady(x => x.SetChildAlign(p_ChildAlign));
+
         /// <summary>
         /// Set spacing between elements
         /// </summary>

@@ -1,4 +1,7 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
+using CP_SDK.Unity;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,17 +11,15 @@ namespace CP_SDK.XUI
     /// CImage XUI Element
     /// </summary>
     public class XUIImage
-        : IXUIElement, IXUIElementReady<XUIImage, UI.Components.CImage>, IXUIBindable<XUIImage>
+        : IXUIElement, IXUIElementReady<XUIImage, CImage>, IXUIBindable<XUIImage>
     {
-        private UI.Components.CImage m_Element = null;
-
-        private event Action<UI.Components.CImage> m_OnReady;
+        private event Action<CImage> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform        RTransform  => Element?.RTransform;
-        public          UI.Components.CImage Element     => m_Element;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          CImage        Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -39,6 +40,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Sprite">Sprite</param>
         public static XUIImage Make(Sprite p_Sprite = null)
             => new XUIImage("XUIImage", p_Sprite);
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -56,12 +58,16 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element = UI.UISystem.ImageFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.ImageFactory.Create(m_InitialName, p_Parent);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUIImage.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUIImage.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -74,12 +80,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUIImage OnReady(Action<UI.Components.CImage> p_Functor)
+        public XUIImage OnReady(Action<CImage> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -110,6 +117,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Width">Width</param>
         /// <returns></returns>
         public XUIImage SetWidth(float p_Width) => OnReady(x => x.SetWidth(p_Width));
+
         /// <summary>
         /// Set preferred height
         /// </summary>
@@ -126,6 +134,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Width">Width</param>
         /// <returns></returns>
         public XUIImage SetMinWidth(float p_Width) => OnReady(x => x.SetMinWidth(p_Width));
+
         /// <summary>
         /// Set min height
         /// </summary>
@@ -142,24 +151,30 @@ namespace CP_SDK.XUI
         /// <param name="p_Color">New color</param>
         /// <returns></returns>
         public XUIImage SetColor(Color p_Color) => OnReady(x => x.SetColor(p_Color));
+
         /// <summary>
         /// Set enhanced image
         /// </summary>
         /// <param name="p_EnhancedImage">New enhanced image</param>
         /// <returns></returns>
-        public XUIImage SetEnhancedImage(Unity.EnhancedImage p_EnhancedImage) => OnReady(x => x.SetEnhancedImage(p_EnhancedImage));
+        public XUIImage SetEnhancedImage(EnhancedImage p_EnhancedImage)
+            => OnReady(x => x.SetEnhancedImage(p_EnhancedImage));
+
         /// <summary>
         /// Set pixels per unit multiplier
         /// </summary>
         /// <param name="p_Multiplier">New multiplier</param>
         /// <returns></returns>
-        public XUIImage SetPixelsPerUnitMultiplier(float p_Multiplier) => OnReady(x => x.SetPixelsPerUnitMultiplier(p_Multiplier));
+        public XUIImage SetPixelsPerUnitMultiplier(float p_Multiplier)
+            => OnReady(x => x.SetPixelsPerUnitMultiplier(p_Multiplier));
+
         /// <summary>
         /// Set sprite
         /// </summary>
         /// <param name="p_Sprite">New sprite</param>
         /// <returns></returns>
         public XUIImage SetSprite(Sprite p_Sprite) => OnReady(x => x.SetSprite(p_Sprite));
+
         /// <summary>
         /// Set type
         /// </summary>

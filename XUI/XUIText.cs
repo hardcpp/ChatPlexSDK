@@ -1,7 +1,8 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using TMPro;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace CP_SDK.XUI
 {
@@ -9,17 +10,15 @@ namespace CP_SDK.XUI
     /// CText XUI Element
     /// </summary>
     public class XUIText
-        : IXUIElement, IXUIElementReady<XUIText, UI.Components.CText>, IXUIBindable<XUIText>
+        : IXUIElement, IXUIElementReady<XUIText, CText>, IXUIBindable<XUIText>
     {
-        private UI.Components.CText m_Element = null;
-
-        private event Action<UI.Components.CText> m_OnReady;
+        private event Action<CText> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform       RTransform  => Element?.RTransform;
-        public          UI.Components.CText Element     => m_Element;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          CText         Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -39,6 +38,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Text">Text</param>
         public static XUIText Make(string p_Text)
             => new XUIText("XUIText", p_Text);
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -56,12 +56,16 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element = UI.UISystem.TextFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.TextFactory.Create(m_InitialName, p_Parent);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUIText.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUIText.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -74,12 +78,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUIText OnReady(Action<UI.Components.CText> p_Functor)
+        public XUIText OnReady(Action<CText> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -109,32 +114,38 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Align">New align</param>
         /// <returns></returns>
-        public XUIText SetAlign(TextAlignmentOptions p_Align) => OnReady((x) => x.SetAlign(p_Align));
+        public XUIText SetAlign(TextAlignmentOptions p_Align) => OnReady(x => x.SetAlign(p_Align));
+
         /// <summary>
         /// Set alpha
         /// </summary>
         /// <param name="p_Alpha">New alpha</param>
         /// <returns></returns>
-        public XUIText SetAlpha(float p_Alpha) => OnReady((x) => x.SetAlpha(p_Alpha));
+        public XUIText SetAlpha(float p_Alpha) => OnReady(x => x.SetAlpha(p_Alpha));
+
         /// <summary>
         /// Set color
         /// </summary>
         /// <param name="p_Color">New color</param>
         /// <returns></returns>
-        public XUIText SetColor(Color p_Color) => OnReady((x) => x.SetColor(p_Color));
+        public XUIText SetColor(Color p_Color) => OnReady(x => x.SetColor(p_Color));
+
         /// <summary>
         /// Set font size
         /// </summary>
         /// <param name="p_Size">New size</param>
         /// <returns></returns>
-        public XUIText SetFontSize(float p_Size) => OnReady((x) => x.SetFontSize(p_Size));
+        public XUIText SetFontSize(float p_Size) => OnReady(x => x.SetFontSize(p_Size));
+
         /// <summary>
         /// Set font size
         /// </summary>
         /// <param name="p_MinSize">New size</param>
         /// <param name="p_MaxSize">New size</param>
         /// <returns></returns>
-        public XUIText SetFontSizes(float p_MinSize, float p_MaxSize) => OnReady((x) => x.SetFontSizes(p_MinSize, p_MaxSize));
+        public XUIText SetFontSizes(float p_MinSize, float p_MaxSize)
+            => OnReady(x => x.SetFontSizes(p_MinSize, p_MaxSize));
+
         /// <summary>
         /// Set margins
         /// </summary>
@@ -143,30 +154,36 @@ namespace CP_SDK.XUI
         /// <param name="p_Right">Right margin</param>
         /// <param name="p_Bottom">Bottom margin</param>
         /// <returns></returns>
-        public XUIText SetMargins(float p_Left, float p_Top, float p_Right, float p_Bottom) => OnReady((x) => x.SetMargins(p_Left, p_Top, p_Right, p_Bottom));
+        public XUIText SetMargins(float p_Left, float p_Top, float p_Right, float p_Bottom)
+            => OnReady(x => x.SetMargins(p_Left, p_Top, p_Right, p_Bottom));
+
         /// <summary>
         /// Set overflow mode
         /// </summary>
         /// <param name="p_OverflowMode">New overflow mdoe</param>
         /// <returns></returns>
-        public XUIText SetOverflowMode(TextOverflowModes p_OverflowMode) => OnReady((x) => x.SetOverflowMode(p_OverflowMode));
+        public XUIText SetOverflowMode(TextOverflowModes p_OverflowMode)
+            => OnReady(x => x.SetOverflowMode(p_OverflowMode));
+
         /// <summary>
         /// Set style
         /// </summary>
         /// <param name="p_Style">New style</param>
         /// <returns></returns>
-        public XUIText SetStyle(FontStyles p_Style) => OnReady((x) => x.SetStyle(p_Style));
+        public XUIText SetStyle(FontStyles p_Style) => OnReady(x => x.SetStyle(p_Style));
+
         /// <summary>
         /// Set button text
         /// </summary>
         /// <param name="p_Text">New text</param>
         /// <returns></returns>
-        public XUIText SetText(string p_Text) => OnReady((x) => x.SetText(p_Text));
+        public XUIText SetText(string p_Text) => OnReady(x => x.SetText(p_Text));
+
         /// <summary>
         /// Set wrapping
         /// </summary>
         /// <param name="p_Wrapping">New state</param>
         /// <returns></returns>
-        public XUIText SetWrapping(bool p_Wrapping) => OnReady((x) => x.SetWrapping(p_Wrapping));
+        public XUIText SetWrapping(bool p_Wrapping) => OnReady(x => x.SetWrapping(p_Wrapping));
     }
 }

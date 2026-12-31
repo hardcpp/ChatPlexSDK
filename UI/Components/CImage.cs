@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using CP_SDK.Animation;
+using CP_SDK.Unity;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace CP_SDK.UI.Components
@@ -8,9 +10,9 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CImage : MonoBehaviour
     {
-        public abstract RectTransform   RTransform  { get; }
-        public abstract LayoutElement   LElement    { get; }
-        public abstract Image           ImageC      { get; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
+        public abstract Image         ImageC     { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -26,6 +28,7 @@ namespace CP_SDK.UI.Components
             LElement.preferredWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set preferred height
         /// </summary>
@@ -33,8 +36,8 @@ namespace CP_SDK.UI.Components
         /// <returns></returns>
         public CImage SetHeight(float p_Height)
         {
-            RTransform.sizeDelta        = new Vector2(RTransform.sizeDelta.x, p_Height);
-            LElement.preferredHeight    = p_Height;
+            RTransform.sizeDelta     = new Vector2(RTransform.sizeDelta.x, p_Height);
+            LElement.preferredHeight = p_Height;
             return this;
         }
 
@@ -51,6 +54,7 @@ namespace CP_SDK.UI.Components
             LElement.minWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set min height
         /// </summary>
@@ -75,27 +79,29 @@ namespace CP_SDK.UI.Components
             ImageC.color = p_Color;
             return this;
         }
+
         /// <summary>
         /// Set enhanced image
         /// </summary>
         /// <param name="p_EnhancedImage">New enhanced image</param>
         /// <returns></returns>
-        public virtual CImage SetEnhancedImage(Unity.EnhancedImage p_EnhancedImage)
+        public virtual CImage SetEnhancedImage(EnhancedImage p_EnhancedImage)
         {
-            var l_Updater = GetComponent<Animation.AnimationStateUpdater>();
+            var l_Updater = GetComponent<AnimationStateUpdater>();
             if (!l_Updater)
-                l_Updater = gameObject.AddComponent<Animation.AnimationStateUpdater>();
+                l_Updater = gameObject.AddComponent<AnimationStateUpdater>();
 
             if (l_Updater && p_EnhancedImage == null)
-                GameObject.Destroy(l_Updater);
+                Destroy(l_Updater);
             else
             {
-                l_Updater.TargetImage               = ImageC;
-                l_Updater.ControllerDataInstance    = p_EnhancedImage.AnimControllerData;
+                l_Updater.TargetImage            = ImageC;
+                l_Updater.ControllerDataInstance = p_EnhancedImage.AnimControllerData;
             }
 
             return this;
         }
+
         /// <summary>
         /// Set pixels per unit multiplier
         /// </summary>
@@ -106,6 +112,7 @@ namespace CP_SDK.UI.Components
             ImageC.pixelsPerUnitMultiplier = p_Multiplier;
             return this;
         }
+
         /// <summary>
         /// Set sprite
         /// </summary>
@@ -116,6 +123,7 @@ namespace CP_SDK.UI.Components
             ImageC.sprite = p_Sprite;
             return this;
         }
+
         /// <summary>
         /// Set type
         /// </summary>

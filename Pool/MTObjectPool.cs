@@ -12,10 +12,12 @@ namespace CP_SDK.Pool
         /// Total size
         /// </summary>
         public int CountAll { get; private set; }
+
         /// <summary>
         /// Active elements
         /// </summary>
         public int CountActive => CountAll - CountInactive;
+
         /// <summary>
         /// Released element
         /// </summary>
@@ -24,19 +26,25 @@ namespace CP_SDK.Pool
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private readonly Stack<T> m_Stack;
-        private readonly Func<T> m_CreateFunc;
+        private readonly Stack<T>  m_Stack;
+        private readonly Func<T>   m_CreateFunc;
         private readonly Action<T> m_ActionOnGet;
         private readonly Action<T> m_ActionOnRelease;
         private readonly Action<T> m_ActionOnDestroy;
-        private readonly int m_MaxSize;
-        private bool m_CollectionCheck;
+        private readonly int       m_MaxSize;
+        private readonly bool      m_CollectionCheck;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public MTObjectPool(Func<T> createFunc,             Action<T> actionOnGet = null,   Action<T> actionOnRelease = null, Action<T> actionOnDestroy = null,
-                            bool collectionCheck = true,    int defaultCapacity = 10,       int maxSize = 10000)
+        public MTObjectPool(
+            Func<T>   createFunc,
+            Action<T> actionOnGet     = null,
+            Action<T> actionOnRelease = null,
+            Action<T> actionOnDestroy = null,
+            bool      collectionCheck = true,
+            int       defaultCapacity = 10,
+            int       maxSize         = 10000)
         {
             if (createFunc == null)
                 throw new ArgumentNullException(nameof(createFunc));
@@ -44,13 +52,13 @@ namespace CP_SDK.Pool
             if (maxSize <= 0)
                 throw new ArgumentException("Max Size must be greater than 0", nameof(maxSize));
 
-            m_Stack             = new Stack<T>(defaultCapacity);
-            m_CreateFunc        = createFunc;
-            m_MaxSize           = maxSize;
-            m_ActionOnGet       = actionOnGet;
-            m_ActionOnRelease   = actionOnRelease;
-            m_ActionOnDestroy   = actionOnDestroy;
-            m_CollectionCheck   = collectionCheck;
+            m_Stack           = new Stack<T>(defaultCapacity);
+            m_CreateFunc      = createFunc;
+            m_MaxSize         = maxSize;
+            m_ActionOnGet     = actionOnGet;
+            m_ActionOnRelease = actionOnRelease;
+            m_ActionOnDestroy = actionOnDestroy;
+            m_CollectionCheck = collectionCheck;
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -87,6 +95,7 @@ namespace CP_SDK.Pool
             m_ActionOnGet?.Invoke(l_Result);
             return l_Result;
         }
+
         /// <summary>
         /// Release an element
         /// </summary>
@@ -96,7 +105,8 @@ namespace CP_SDK.Pool
             lock (m_Stack)
             {
                 if (m_CollectionCheck && m_Stack.Count > 0 && m_Stack.Contains(p_Element))
-                    throw new InvalidOperationException("Trying to release an object that has already been released to the pool.");
+                    throw new InvalidOperationException(
+                        "Trying to release an object that has already been released to the pool.");
 
                 m_ActionOnRelease?.Invoke(p_Element);
 
@@ -125,6 +135,7 @@ namespace CP_SDK.Pool
 
                 m_Stack.Clear();
             }
+
             CountAll = 0;
         }
     }

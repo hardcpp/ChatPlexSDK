@@ -18,7 +18,6 @@ namespace CP_SDK.Unity.OpenType
         public OpenTypeFontReader(Stream p_Stream, Encoding p_Encoding, bool p_LeaveOpen)
             : base(p_Stream, p_Encoding, p_LeaveOpen)
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -30,16 +29,17 @@ namespace CP_SDK.Unity.OpenType
         /// <returns></returns>
         public OffsetTable ReadOffsetTable()
         {
-            return new OffsetTable()
+            return new OffsetTable
             {
-                SFNTVersion     = ReadUInt32(),
-                NumTables       = ReadUInt16(),
-                SearchRange     = ReadUInt16(),
-                EntrySelector   = ReadUInt16(),
-                RangeShift      = ReadUInt16(),
-                TablesStart     = BaseStream.Position,
+                SFNTVersion   = ReadUInt32(),
+                NumTables     = ReadUInt16(),
+                SearchRange   = ReadUInt16(),
+                EntrySelector = ReadUInt16(),
+                RangeShift    = ReadUInt16(),
+                TablesStart   = BaseStream.Position
             };
         }
+
         /// <summary>
         /// Read tables records
         /// </summary>
@@ -55,6 +55,7 @@ namespace CP_SDK.Unity.OpenType
 
             return l_Tables;
         }
+
         /// <summary>
         /// Try read table
         /// </summary>
@@ -82,12 +83,12 @@ namespace CP_SDK.Unity.OpenType
         /// <returns></returns>
         protected TableRecord ReadTableRecord()
         {
-            return new TableRecord()
+            return new TableRecord
             {
-                TableTag    = ReadTag(),
-                Checksum    = ReadUInt32(),
-                Offset      = ReadOffset32(),
-                Length      = ReadUInt32()
+                TableTag = ReadTag(),
+                Checksum = ReadUInt32(),
+                Offset   = ReadOffset32(),
+                Length   = ReadUInt32()
             };
         }
     }

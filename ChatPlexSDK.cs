@@ -2,7 +2,14 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using CP_SDK.Animation;
+using CP_SDK.Chat;
+using CP_SDK.Security;
+using CP_SDK.UI;
+using CP_SDK.Unity;
 using UnityEngine;
+using ILogger = CP_SDK.Logging.ILogger;
+using Resources = CP_SDK.Misc.Resources;
 
 namespace CP_SDK
 {
@@ -24,23 +31,23 @@ namespace CP_SDK
     /// </summary>
     public static class ChatPlexSDK
     {
-        private static List<IModuleBase> m_Modules = new List<IModuleBase>();
+        private static readonly List<IModuleBase> m_Modules = new List<IModuleBase>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public static Logging.ILogger Logger { get; private set; }
+        public static ILogger Logger { get; private set; }
 
-        public static string            ProductName         { get; private set; } = string.Empty;
-        public static string            ProductVersion      { get; private set; } = string.Empty;
-        public static string            BasePath            { get; private set; } = string.Empty;
-        public static string            NetworkUserAgent    { get; private set; } = string.Empty;
-        public static ERenderPipeline   RenderPipeline      { get; private set; } = ERenderPipeline.BuiltIn;
-        public static EGenericScene     ActiveGenericScene  { get; private set; } = EGenericScene.None;
-        public static AssetBundle       EmbedAssetBundle    { get; private set; } = null;
+        public static string          ProductName        { get; private set; } = string.Empty;
+        public static string          ProductVersion     { get; private set; } = string.Empty;
+        public static string          BasePath           { get; private set; } = string.Empty;
+        public static string          NetworkUserAgent   { get; private set; } = string.Empty;
+        public static ERenderPipeline RenderPipeline     { get; private set; } = ERenderPipeline.BuiltIn;
+        public static EGenericScene   ActiveGenericScene { get; private set; } = EGenericScene.None;
+        public static AssetBundle     EmbedAssetBundle   { get; private set; }
 
-        public static event Action<EGenericScene>   OnGenericSceneChange;
-        public static event Action                  OnGenericMenuSceneLoaded;
+        public static event Action<EGenericScene> OnGenericSceneChange;
+        public static event Action                OnGenericMenuSceneLoaded;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -52,18 +59,23 @@ namespace CP_SDK
         /// <param name="p_ProductName">Product name</param>
         /// <param name="p_BasePath">Base path</param>
         /// <param name="p_RenderPipeline">Rendering pipeline</param>
-        public static void Configure(Logging.ILogger p_Logger, string p_ProductName, string p_BasePath, ERenderPipeline p_RenderPipeline)
+        public static void Configure(
+            ILogger         p_Logger,
+            string          p_ProductName,
+            string          p_BasePath,
+            ERenderPipeline p_RenderPipeline)
         {
             Logger = p_Logger;
 
-            var l_Version = Assembly.GetExecutingAssembly().GetName().Version;
+            Version l_Version = Assembly.GetExecutingAssembly().GetName().Version;
 
-            ProductName         = p_ProductName;
-            ProductVersion      = $"{l_Version.Major}.{l_Version.Minor}.{l_Version.Build}";
-            BasePath            = p_BasePath.Replace("\\", "/");
-            NetworkUserAgent    = $"ChatPlexSDK_{p_ProductName}/{Application.version}";
-            RenderPipeline      = p_RenderPipeline;
+            ProductName      = p_ProductName;
+            ProductVersion   = $"{l_Version.Major}.{l_Version.Minor}.{l_Version.Build}";
+            BasePath         = p_BasePath.Replace("\\", "/");
+            NetworkUserAgent = $"ChatPlexSDK_{p_ProductName}/{Application.version}";
+            RenderPipeline   = p_RenderPipeline;
         }
+
         /// <summary>
         /// When the assembly is loaded
         /// </summary>
@@ -72,10 +84,11 @@ namespace CP_SDK
             InstallWEBPCodecs();
 
 
-            Chat.Service.Init();
+            Service.Init();
             OBS.Service.Init();
             //VoiceAttack.Service.Acquire();
         }
+
         /// <summary>
         /// On assembly exit
         /// </summary>
@@ -83,7 +96,7 @@ namespace CP_SDK
         {
             try
             {
-                Chat.Service.Release(true);
+                Service.Release(true);
                 VoiceAttack.Service.Release(true);
                 OBS.Service.Release(true);
             }
@@ -105,28 +118,30 @@ namespace CP_SDK
         {
             try
             {
-                Unity.MTCoroutineStarter.Initialize();
-                Unity.MTMainThreadInvoker.Initialize();
-                Unity.MTThreadInvoker.Initialize();
+                MTCoroutineStarter.Initialize();
+                MTMainThreadInvoker.Initialize();
+                MTThreadInvoker.Initialize();
 
                 /// CP_SDK asset bundle
-                var l_UnityYear     = Application.unityVersion.Substring(0, Application.unityVersion.IndexOf('.'));
-                var l_BundleName    = $"CP_SDK._Resources.CP_SDK.{RenderPipeline}.u{l_UnityYear}.bundle";
-                if (Misc.Resources.ExistFromRelPath(Assembly.GetExecutingAssembly(), l_BundleName))
+                string l_UnityYear  = Application.unityVersion.Substring(0, Application.unityVersion.IndexOf('.'));
+                string l_BundleName = $"CP_SDK._Resources.CP_SDK.{RenderPipeline}.u{l_UnityYear}.bundle";
+                if (Resources.ExistFromRelPath(Assembly.GetExecutingAssembly(), l_BundleName))
                 {
-                    var l_AssetBundleBytes = Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), l_BundleName);
+                    byte[] l_AssetBundleBytes = Resources.FromRelPath(Assembly.GetExecutingAssembly(), l_BundleName);
                     EmbedAssetBundle = AssetBundle.LoadFromMemory(l_AssetBundleBytes);
                 }
 
                 /// Init fonts
-                Unity.FontManager.ApplyPlatformFixes();
-                Unity.FontManager.Init();
+                FontManager.ApplyPlatformFixes();
+                FontManager.Init();
 
                 /// Init UI
-                UI.UISystem.Init();
-                UI.ModMenu.Register(new UI.ModButton(ProductName + "Plus", () => {
-                    UI.FlowCoordinators.MainFlowCoordinator.Instance().Present(true);
-                }, ProductVersion));
+                UISystem.Init();
+                ModMenu.Register(new ModButton(ProductName + "Plus",
+                                               () =>
+                                               {
+                                                   UI.FlowCoordinators.MainFlowCoordinator.Instance().Present(true);
+                                               }, ProductVersion));
 
                 ChatPlexService.Init();
             }
@@ -136,6 +151,7 @@ namespace CP_SDK
                 Logger.Error(p_Exception);
             }
         }
+
         /// <summary>
         /// When unity is exiting
         /// </summary>
@@ -143,22 +159,22 @@ namespace CP_SDK
         {
             try
             {
-                OnGenericSceneChange        = null;
-                OnGenericMenuSceneLoaded    = null;
+                OnGenericSceneChange     = null;
+                OnGenericMenuSceneLoaded = null;
 
                 ChatPlexService.Release();
 
-                UI.UISystem.Destroy();
-                UI.LoadingProgressBar.Destroy();
+                UISystem.Destroy();
+                LoadingProgressBar.Destroy();
 
-                Unity.EnhancedImageParticleMaterialProvider.Destroy();
-                Unity.EnhancedImageParticleSystemProvider.Destroy();
+                EnhancedImageParticleMaterialProvider.Destroy();
+                EnhancedImageParticleSystemProvider.Destroy();
 
-                Unity.MTThreadInvoker.Destroy();
-                Unity.MTMainThreadInvoker.Destroy();
-                Unity.MTCoroutineStarter.Destroy();
+                MTThreadInvoker.Destroy();
+                MTMainThreadInvoker.Destroy();
+                MTCoroutineStarter.Destroy();
 
-                Animation.AnimationControllerManager.Destroy();
+                AnimationControllerManager.Destroy();
             }
             catch (Exception p_Exception)
             {
@@ -180,13 +196,25 @@ namespace CP_SDK
             {
                 Logger.Debug("[CP_SDK][ChatPlexSDK.InitModules] Init modules.");
 
-                foreach (var l_Assembly in AppDomain.CurrentDomain.GetAssemblies())
+                foreach (Assembly l_Assembly in AppDomain.CurrentDomain.GetAssemblies())
                 {
                     try
                     {
-                        foreach (var l_Type in l_Assembly.GetTypes())
+                        // Other mods may have optional integrations whose assemblies aren't installed.
+                        Type[] l_Types;
+                        try
                         {
-                            if (!l_Type.IsClass || l_Type.ContainsGenericParameters)
+                            l_Types = l_Assembly.GetTypes();
+                        }
+                        catch (ReflectionTypeLoadException ex)
+                        {
+                            l_Types = ex.Types;
+                        }
+
+                        foreach (Type l_Type in l_Types)
+                        {
+                            if (l_Type == null || !l_Type.IsClass || l_Type.IsAbstract ||
+                                l_Type.ContainsGenericParameters)
                                 continue;
 
                             if (!typeof(IModuleBase).IsAssignableFrom(l_Type))
@@ -206,7 +234,8 @@ namespace CP_SDK
                     }
                     catch (Exception l_Exception)
                     {
-                        Logger.Error("[CP_SDK][ChatPlexSDK.InitModules] Failed to find modules in " + l_Assembly.FullName);
+                        Logger.Error("[CP_SDK][ChatPlexSDK.InitModules] Failed to find modules in " +
+                                     l_Assembly.FullName);
                         Logger.Error(l_Exception);
                     }
                 }
@@ -215,13 +244,20 @@ namespace CP_SDK
 
                 for (int l_I = 0; l_I < m_Modules.Count; l_I++)
                 {
-                    var l_Module = m_Modules[l_I];
+                    IModuleBase l_Module = m_Modules[l_I];
 
-                    try                               { l_Module.CheckForActivation(EIModuleBaseActivationType.OnStart);                                                        }
-                    catch (Exception p_InitException) { Logger.Error("[CP_SDK][ChatPlexSDK.InitModules] Error on module init " + l_Module.Name); Logger.Error(p_InitException); }
+                    try
+                    {
+                        l_Module.CheckForActivation(EIModuleBaseActivationType.OnStart);
+                    }
+                    catch (Exception p_InitException)
+                    {
+                        Logger.Error("[CP_SDK][ChatPlexSDK.InitModules] Error on module init " + l_Module.Name);
+                        Logger.Error(p_InitException);
+                    }
                 }
 
-                Chat.Service.StartServices();
+                Service.StartServices();
             }
             catch (Exception p_Exception)
             {
@@ -229,6 +265,7 @@ namespace CP_SDK
                 Logger.Error(p_Exception);
             }
         }
+
         /// <summary>
         /// Stop modules
         /// </summary>
@@ -238,7 +275,7 @@ namespace CP_SDK
             {
                 try
                 {
-                    var l_Module = m_Modules[l_I];
+                    IModuleBase l_Module = m_Modules[l_I];
                     l_Module.OnApplicationExit();
                 }
                 catch (Exception p_Exception)
@@ -250,6 +287,7 @@ namespace CP_SDK
 
             m_Modules.Clear();
         }
+
         /// <summary>
         /// Get modules
         /// </summary>
@@ -267,7 +305,7 @@ namespace CP_SDK
         {
             try
             {
-                UI.LoadingProgressBar.TouchInstance();
+                LoadingProgressBar.TouchInstance();
             }
             catch (Exception l_Exception)
             {
@@ -279,16 +317,24 @@ namespace CP_SDK
 
             for (int l_I = 0; l_I < m_Modules.Count; l_I++)
             {
-                var l_Module = m_Modules[l_I];
+                IModuleBase l_Module = m_Modules[l_I];
 
-                try                                 { l_Module.CheckForActivation(EIModuleBaseActivationType.OnMenuSceneLoaded);                                                                }
-                catch (Exception p_InitException)   { Logger.Error("[CP_SDK][ChatPlexSDK.Fire_OnGenericMenuSceneLoaded] Error on module init " + l_Module.Name); Logger.Error(p_InitException); }
+                try
+                {
+                    l_Module.CheckForActivation(EIModuleBaseActivationType.OnMenuSceneLoaded);
+                }
+                catch (Exception p_InitException)
+                {
+                    Logger.Error("[CP_SDK][ChatPlexSDK.Fire_OnGenericMenuSceneLoaded] Error on module init " +
+                                 l_Module.Name);
+                    Logger.Error(p_InitException);
+                }
             }
 
             try
             {
                 OnGenericMenuSceneLoaded?.Invoke();
-                Chat.Service.StartServices();
+                Service.StartServices();
             }
             catch (Exception l_Exception)
             {
@@ -296,6 +342,7 @@ namespace CP_SDK
                 Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// On generic menu scene
         /// </summary>
@@ -306,7 +353,7 @@ namespace CP_SDK
             try
             {
                 OnGenericSceneChange?.Invoke(EGenericScene.Menu);
-                Chat.Service.StartServices();
+                Service.StartServices();
             }
             catch (Exception l_Exception)
             {
@@ -314,6 +361,7 @@ namespace CP_SDK
                 Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// On generic play scene
         /// </summary>
@@ -324,7 +372,7 @@ namespace CP_SDK
             try
             {
                 OnGenericSceneChange?.Invoke(EGenericScene.Playing);
-                Chat.Service.StartServices();
+                Service.StartServices();
             }
             catch (Exception l_Exception)
             {
@@ -347,20 +395,19 @@ namespace CP_SDK
                 if (!Directory.Exists("Libs/Natives/"))
                     Directory.CreateDirectory("Libs/Natives/");
 
-                var l_LibWEBP       = Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK._Resources.libwebp.dll");
-                var l_LibWEBPDemux  = Misc.Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK._Resources.libwebpdemux.dll");
+                byte[] l_LibWEBP =
+                    Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK._Resources.libwebp.dll");
+                byte[] l_LibWEBPDemux =
+                    Resources.FromRelPath(Assembly.GetExecutingAssembly(), "CP_SDK._Resources.libwebpdemux.dll");
 
                 if (!File.Exists("Libs/Natives/libwebp.dll")
-                    || Security.SHA1.GetHashString(File.ReadAllBytes("Libs/Natives/libwebp.dll")) != Security.SHA1.GetHashString(l_LibWEBP))
-                {
+                 || SHA1.GetHashString(File.ReadAllBytes("Libs/Natives/libwebp.dll")) != SHA1.GetHashString(l_LibWEBP))
                     File.WriteAllBytes("Libs/Natives/libwebp.dll", l_LibWEBP);
-                }
 
                 if (!File.Exists("Libs/Natives/libwebpdemux.dll")
-                    || Security.SHA1.GetHashString(File.ReadAllBytes("Libs/Natives/libwebpdemux.dll")) != Security.SHA1.GetHashString(l_LibWEBPDemux))
-                {
+                 || SHA1.GetHashString(File.ReadAllBytes("Libs/Natives/libwebpdemux.dll")) !=
+                    SHA1.GetHashString(l_LibWEBPDemux))
                     File.WriteAllBytes("Libs/Natives/libwebpdemux.dll", l_LibWEBPDemux);
-                }
             }
             catch (Exception l_Exception)
             {

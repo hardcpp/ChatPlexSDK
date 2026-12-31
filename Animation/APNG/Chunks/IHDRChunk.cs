@@ -8,8 +8,8 @@ namespace CP_SDK.Animation.APNG.Chunks
     /// </summary>
     internal class IHDRChunk : Chunk
     {
-        private int m_Width;
-        private int m_Height;
+        private int  m_Width;
+        private int  m_Height;
         private byte m_BitDepth;
         private byte m_ColorType;
         private byte m_CompressionMethod;
@@ -31,6 +31,7 @@ namespace CP_SDK.Animation.APNG.Chunks
                 ModifyChunkData(0, BitConverter.GetBytes(Helper.ConvertEndian(value)));
             }
         }
+
         /// <summary>
         /// Gets or sets the height.
         /// </summary>
@@ -48,22 +49,21 @@ namespace CP_SDK.Animation.APNG.Chunks
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="AnimatedImages.IHDRChunk"/> class.
+        /// Initializes a new instance of the <see cref="AnimatedImages.IHDRChunk" /> class.
         /// </summary>
         /// <param name="p_MemoryStream">Memory stream representation.</param>
         internal IHDRChunk(MemoryStream p_MemoryStream)
             : base(p_MemoryStream)
         {
-
         }
+
         /// <summary>
-        /// Initializes a new instance of the <see cref="AnimatedImages.IHDRChunk"/> class.
+        /// Initializes a new instance of the <see cref="AnimatedImages.IHDRChunk" /> class.
         /// </summary>
         /// <param name="p_Chunk">Chunk representation.</param>
         internal IHDRChunk(Chunk p_Chunk)
             : base(p_Chunk)
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////

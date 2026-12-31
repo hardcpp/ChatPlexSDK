@@ -19,7 +19,6 @@ namespace CP_SDK.Unity.OpenType
         protected OpenTypeReader(Stream p_Stream, Encoding p_Encoding, bool p_LeaveOpen)
             : base(p_Stream, p_Encoding, p_LeaveOpen)
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -27,12 +26,16 @@ namespace CP_SDK.Unity.OpenType
 
         public new ushort ReadUInt16()
             => BitConverter.ToUInt16(FromBigEndian(ReadBytes(2)), 0);
+
         public new uint ReadUInt32()
             => BitConverter.ToUInt32(FromBigEndian(ReadBytes(4)), 0);
+
         public OpenTypeTag ReadTag()
             => new OpenTypeTag(ReadBytes(4));
+
         public ushort ReadOffset16()
             => ReadUInt16();
+
         public uint ReadOffset32()
             => ReadUInt32();
 
@@ -51,6 +54,7 @@ namespace CP_SDK.Unity.OpenType
 
             return p_Bytes;
         }
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -62,15 +66,18 @@ namespace CP_SDK.Unity.OpenType
             if (p_Encoding == null)
                 p_Encoding = Encoding.Default;
 
-            var l_Start     = p_Stream.Position;
-            var l_Reader    = new BinaryReader(p_Stream, p_Encoding, true);
-            var l_Tag       = BitConverter.ToUInt32(FromBigEndian(l_Reader.ReadBytes(4)), 0);
+            long l_Start  = p_Stream.Position;
+            var  l_Reader = new BinaryReader(p_Stream, p_Encoding, true);
+            uint l_Tag    = BitConverter.ToUInt32(FromBigEndian(l_Reader.ReadBytes(4)), 0);
 
             p_Stream.Position = l_Start;
 
-            if (l_Tag == CollectionHeader.TTCTagBEInt)          return new OpenTypeCollectionReader(p_Stream, p_Encoding, p_LeaveOpen);
-            if (l_Tag == OffsetTable.OPEN_TYPE_CFF_VERSION)     return new OpenTypeFontReader(p_Stream, p_Encoding, p_LeaveOpen);
-            if (l_Tag == OffsetTable.TRUE_TYPE_ONLY_VERSION)    return new OpenTypeFontReader(p_Stream, p_Encoding, p_LeaveOpen);
+            if (l_Tag == CollectionHeader.TTCTagBEInt)
+                return new OpenTypeCollectionReader(p_Stream, p_Encoding, p_LeaveOpen);
+            if (l_Tag == OffsetTable.OPEN_TYPE_CFF_VERSION)
+                return new OpenTypeFontReader(p_Stream, p_Encoding, p_LeaveOpen);
+            if (l_Tag == OffsetTable.TRUE_TYPE_ONLY_VERSION)
+                return new OpenTypeFontReader(p_Stream, p_Encoding, p_LeaveOpen);
 
             return null;
         }

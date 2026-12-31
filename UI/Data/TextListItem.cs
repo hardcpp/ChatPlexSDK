@@ -1,13 +1,15 @@
-﻿namespace CP_SDK.UI.Data
+﻿using TMPro;
+
+namespace CP_SDK.UI.Data
 {
     /// <summary>
     /// Text list item
     /// </summary>
     public class TextListItem : IListItem
     {
-        public string                       Text;
-        public string                       Tooltip;
-        public TMPro.TextAlignmentOptions   Align;
+        public string               Text;
+        public string               Tooltip;
+        public TextAlignmentOptions Align;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -18,7 +20,10 @@
         /// <param name="p_Text">Text</param>
         /// <param name="p_Tooltip">On hover tooltip</param>
         /// <param name="p_Align">Text alignment</param>
-        public TextListItem(string p_Text = "Default...", string p_Tooltip = null, TMPro.TextAlignmentOptions p_Align = TMPro.TextAlignmentOptions.CaplineLeft)
+        public TextListItem(
+            string               p_Text    = "Default...",
+            string               p_Tooltip = null,
+            TextAlignmentOptions p_Align   = TextAlignmentOptions.CaplineLeft)
         {
             Text    = p_Text;
             Tooltip = p_Tooltip;
@@ -48,14 +53,13 @@
         /// </summary>
         public override void OnSelect()
         {
-
         }
+
         /// <summary>
         /// On Unselect
         /// </summary>
         public override void OnUnselect()
         {
-
         }
     }
 }

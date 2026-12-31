@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using CP_SDK.UI.Components;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,20 +9,20 @@ namespace CP_SDK.UI.DefaultComponents
     /// <summary>
     /// Default CTabControl component
     /// </summary>
-    public class DefaultCTabControl : Components.CTabControl
+    public class DefaultCTabControl : CTabControl
     {
-        private RectTransform                       m_RTransform;
-        private LayoutElement                       m_LElement;
-        private Components.CTextSegmentedControl    m_TextSegmentedControl;
-        private Components.CVLayout                 m_Content;
+        private CVLayout      m_Content;
+        private LayoutElement m_LElement;
+        private RectTransform m_RTransform;
 
-        private (string, RectTransform)[] m_Tabs = null;
+        private (string, RectTransform)[] m_Tabs;
+        private CTextSegmentedControl     m_TextSegmentedControl;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform       RTransform  => m_RTransform;
-        public override LayoutElement       LElement    => m_LElement;
+        public override RectTransform RTransform => m_RTransform;
+        public override LayoutElement LElement   => m_LElement;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -38,28 +39,28 @@ namespace CP_SDK.UI.DefaultComponents
 
             m_RTransform = transform as RectTransform;
 
-            m_LElement = gameObject.AddComponent<LayoutElement>();
-            m_LElement.minHeight        = 15f;
-            m_LElement.flexibleWidth    = 1000f;
-            m_LElement.flexibleHeight   = 1000f;
+            m_LElement                = gameObject.AddComponent<LayoutElement>();
+            m_LElement.minHeight      = 15f;
+            m_LElement.flexibleWidth  = 1000f;
+            m_LElement.flexibleHeight = 1000f;
 
             m_TextSegmentedControl = UISystem.TextSegmentedControlFactory.Create("TextSegmentedControl", transform);
             m_TextSegmentedControl.OnActiveChanged(TextSegmentedControl_OnActiveChanged);
-            m_TextSegmentedControl.RTransform.anchorMin         = new Vector2(0.0f, 1.0f);
-            m_TextSegmentedControl.RTransform.anchorMax         = new Vector2(1.0f, 1.0f);
-            m_TextSegmentedControl.RTransform.pivot             = new Vector2(0.5f, 1.0f);
-            m_TextSegmentedControl.RTransform.sizeDelta         = Vector2.zero;
-            m_TextSegmentedControl.RTransform.anchoredPosition  = Vector3.zero;
+            m_TextSegmentedControl.RTransform.anchorMin        = new Vector2(0.0f, 1.0f);
+            m_TextSegmentedControl.RTransform.anchorMax        = new Vector2(1.0f, 1.0f);
+            m_TextSegmentedControl.RTransform.pivot            = new Vector2(0.5f, 1.0f);
+            m_TextSegmentedControl.RTransform.sizeDelta        = Vector2.zero;
+            m_TextSegmentedControl.RTransform.anchoredPosition = Vector3.zero;
 
-            m_Content = UISystem.VLayoutFactory.Create("Content", transform);
-            m_Content.RTransform.anchorMin                  = Vector2.zero;
-            m_Content.RTransform.anchorMax                  = Vector2.one;
-            m_Content.RTransform.pivot                      = new Vector2( 0.5f,  0.5f);
-            m_Content.RTransform.sizeDelta                  = new Vector2( 0.0f, -7.0f);
-            m_Content.RTransform.localPosition              = new Vector3( 0.0f, -3.5f, 0f);
-            m_Content.CSizeFitter.horizontalFit             = ContentSizeFitter.FitMode.Unconstrained;
-            m_Content.CSizeFitter.verticalFit               = ContentSizeFitter.FitMode.Unconstrained;
-            m_Content.VLayoutGroup.childForceExpandHeight   = false;
+            m_Content                                     = UISystem.VLayoutFactory.Create("Content", transform);
+            m_Content.RTransform.anchorMin                = Vector2.zero;
+            m_Content.RTransform.anchorMax                = Vector2.one;
+            m_Content.RTransform.pivot                    = new Vector2(0.5f, 0.5f);
+            m_Content.RTransform.sizeDelta                = new Vector2(0.0f, -7.0f);
+            m_Content.RTransform.localPosition            = new Vector3(0.0f, -3.5f, 0f);
+            m_Content.CSizeFitter.horizontalFit           = ContentSizeFitter.FitMode.Unconstrained;
+            m_Content.CSizeFitter.verticalFit             = ContentSizeFitter.FitMode.Unconstrained;
+            m_Content.VLayoutGroup.childForceExpandHeight = false;
             m_Content.SetBackground(true);
             m_Content.SetPadding(0);
             m_Content.SetSpacing(0);
@@ -74,7 +75,7 @@ namespace CP_SDK.UI.DefaultComponents
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public override Components.CTabControl OnActiveChanged(Action<int> p_Functor, bool p_Add = true)
+        public override CTabControl OnActiveChanged(Action<int> p_Functor, bool p_Add = true)
         {
             m_TextSegmentedControl.OnActiveChanged(p_Functor, p_Add);
             return this;
@@ -99,35 +100,36 @@ namespace CP_SDK.UI.DefaultComponents
         /// <param name="p_Index">New active index</param>
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
-        public override Components.CTabControl SetActiveTab(int p_Index, bool p_Notify = true)
+        public override CTabControl SetActiveTab(int p_Index, bool p_Notify = true)
         {
             m_TextSegmentedControl.SetActiveText(p_Index, p_Notify);
             return this;
         }
+
         /// <summary>
         /// Set tabs
         /// </summary>
         /// <param name="p_Tabs">Tabs</param>
         /// <returns></returns>
-        public override Components.CTabControl SetTabs(params (string, RectTransform)[] p_Tabs)
+        public override CTabControl SetTabs(params (string, RectTransform)[] p_Tabs)
         {
             if (m_Tabs != null)
-                throw new System.Exception("Tabs already set!");
+                throw new Exception("Tabs already set!");
 
-            for (var l_I = 0; l_I < p_Tabs.Length; ++l_I)
+            for (int l_I = 0; l_I < p_Tabs.Length; ++l_I)
             {
-                var l_Tab = p_Tabs[l_I].Item2;
+                RectTransform l_Tab = p_Tabs[l_I].Item2;
                 l_Tab.gameObject.SetActive(false);
                 l_Tab.SetParent(m_Content.RTransform, false);
-                l_Tab.localPosition     = Vector3.zero;
-                l_Tab.localScale        = Vector3.one;
-                l_Tab.localEulerAngles  = Vector3.zero;
+                l_Tab.localPosition    = Vector3.zero;
+                l_Tab.localScale       = Vector3.one;
+                l_Tab.localEulerAngles = Vector3.zero;
                 l_Tab.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Bottom, 0, 0);
                 l_Tab.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Top,    0, 0);
                 l_Tab.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Left,   0, 0);
                 l_Tab.SetInsetAndSizeFromParentEdge(RectTransform.Edge.Right,  0, 0);
-                l_Tab.anchorMin         = Vector2.zero;
-                l_Tab.anchorMax         = Vector2.one;
+                l_Tab.anchorMin = Vector2.zero;
+                l_Tab.anchorMax = Vector2.one;
             }
 
             m_Tabs = p_Tabs;
@@ -146,7 +148,7 @@ namespace CP_SDK.UI.DefaultComponents
         /// <param name="p_Index">Index of the text</param>
         private void TextSegmentedControl_OnActiveChanged(int p_Index)
         {
-            for (var l_I = 0; l_I < m_Tabs.Length; ++l_I)
+            for (int l_I = 0; l_I < m_Tabs.Length; ++l_I)
                 m_Tabs[l_I].Item2.gameObject.SetActive(l_I == p_Index);
         }
     }

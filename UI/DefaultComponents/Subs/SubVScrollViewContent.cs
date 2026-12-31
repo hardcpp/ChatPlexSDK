@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using CP_SDK.UI.Components;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,17 +11,17 @@ namespace CP_SDK.UI.DefaultComponents.Subs
     public class SubVScrollViewContent : MonoBehaviour
     {
         /// <summary>
-        /// Is layout dirty
+        /// Associated vertical scroll view
         /// </summary>
-        private bool m_IsDirty;
+        public CVScrollView VScrollView;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// Associated vertical scroll view
+        /// Is layout dirty
         /// </summary>
-        public Components.CVScrollView VScrollView;
+        private bool m_IsDirty;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -73,6 +74,7 @@ namespace CP_SDK.UI.DefaultComponents.Subs
 
             UpdateScrollView();
         }
+
         /// <summary>
         /// Update scroll view content size & buttons
         /// </summary>

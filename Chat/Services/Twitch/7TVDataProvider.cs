@@ -1,16 +1,17 @@
-﻿using CP_SDK.Chat.Interfaces;
-using CP_SDK.Chat.Models;
-using CP_SDK.Chat.SimpleJSON;
-using System;
+﻿using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
-using System.Linq;
-using UnityEngine;
-using System.Collections.Generic;
-using CP_SDK.Unity.Extensions;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Chat.Models;
+using CP_SDK.Chat.Models.Twitch;
+using CP_SDK.Chat.SimpleJSON;
 using CP_SDK.Chat.Utilities;
+using CP_SDK.Unity.Extensions;
+using Newtonsoft.Json;
+using UnityEngine;
 
 namespace CP_SDK.Chat.Services.Twitch
 {
@@ -19,8 +20,8 @@ namespace CP_SDK.Chat.Services.Twitch
     /// </summary>
     public class _7TVDataProvider : IChatResourceProvider<ChatResourceData>
     {
-        private const string s_PLATFORM_NAME            = "Twitch";
-        private const string s_REQUEST_PLATFORM_NAME    = "twitch";
+        private const string s_PLATFORM_NAME         = "Twitch";
+        private const string s_REQUEST_PLATFORM_NAME = "twitch";
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -30,7 +31,7 @@ namespace CP_SDK.Chat.Services.Twitch
         /// </summary>
         private struct CachedPaintStop
         {
-            [JsonProperty] internal float Stop;
+            [JsonProperty] internal float   Stop;
             [JsonProperty] internal Color32 StopColor;
         }
 
@@ -40,15 +41,18 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <summary>
         /// HTTP Client
         /// </summary>
-        private HttpClient m_HTTPClient = new HttpClient();
+        private readonly HttpClient m_HTTPClient = new HttpClient();
+
         /// <summary>
         /// Paint per user ID
         /// </summary>
-        private ConcurrentDictionary<string, CachedPaintStop[]> m_Paints = new ConcurrentDictionary<string, CachedPaintStop[]>();
+        private readonly ConcurrentDictionary<string, CachedPaintStop[]> m_Paints =
+            new ConcurrentDictionary<string, CachedPaintStop[]>();
+
         /// <summary>
         /// Painted names cache
         /// </summary>
-        private ConcurrentDictionary<string, string> m_PaintCache = new ConcurrentDictionary<string, string>();
+        private readonly ConcurrentDictionary<string, string> m_PaintCache = new ConcurrentDictionary<string, string>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -56,7 +60,8 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <summary>
         /// Resource cache
         /// </summary>
-        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } = new ConcurrentDictionary<string, ChatResourceData>();
+        public ConcurrentDictionary<string, ChatResourceData> Resources { get; } =
+            new ConcurrentDictionary<string, ChatResourceData>();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -80,11 +85,13 @@ namespace CP_SDK.Chat.Services.Twitch
                 else
                     l_Count += await RequestChannelEmotes(p_ChannelID);
 
-                ChatPlexSDK.Logger.Debug($"Success caching {l_Count} 7TV {s_PLATFORM_NAME} {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
+                ChatPlexSDK.Logger.Debug(
+                    $"Success caching {l_Count} 7TV {s_PLATFORM_NAME} {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"An error occurred while requesting 7TV {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
+                ChatPlexSDK.Logger.Error(
+                    $"An error occurred while requesting 7TV {(l_IsGlobal ? "global " : "")}emotes{(l_IsGlobal ? "." : " for channel " + p_ChannelName)}.");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
 
@@ -92,21 +99,25 @@ namespace CP_SDK.Chat.Services.Twitch
             {
                 try
                 {
-                    ChatPlexSDK.Logger.Debug($"Requesting 7TV cosmetics");
+                    ChatPlexSDK.Logger.Debug("Requesting 7TV cosmetics");
 
-                    using (var l_Message = new HttpRequestMessage(HttpMethod.Get, "https://api.7tv.app/v2/cosmetics?user_identifier=twitch_id"))
+                    using (var l_Message =
+                           new HttpRequestMessage(HttpMethod.Get,
+                                                  "https://api.7tv.app/v2/cosmetics?user_identifier=twitch_id"))
                     {
-                        var l_Response = await m_HTTPClient.SendAsync(l_Message).ConfigureAwait(false);
+                        HttpResponseMessage l_Response = await m_HTTPClient.SendAsync(l_Message).ConfigureAwait(false);
                         if (l_Response.IsSuccessStatusCode)
                         {
-                            var l_Cosmetics = JsonConvert.DeserializeObject<Models.Twitch._7TVCosmetics>(await l_Response.Content.ReadAsStringAsync().ConfigureAwait(false));
+                            var l_Cosmetics =
+                                JsonConvert.DeserializeObject<_7TVCosmetics>(
+                                    await l_Response.Content.ReadAsStringAsync().ConfigureAwait(false));
 
                             if (l_Cosmetics.paints != null)
                             {
                                 for (int l_PI = 0; l_PI < l_Cosmetics.paints.Length; ++l_PI)
                                 {
-                                    var l_Paint = l_Cosmetics.paints[l_PI];
-                                    var l_CachedPaint = CachePaint(l_Paint);
+                                    _7TVCosmetics._7TVPaint l_Paint       = l_Cosmetics.paints[l_PI];
+                                    CachedPaintStop[]       l_CachedPaint = CachePaint(l_Paint);
 
                                     if (l_CachedPaint != null && l_Paint.users != null)
                                     {
@@ -124,12 +135,13 @@ namespace CP_SDK.Chat.Services.Twitch
                             ChatPlexSDK.Logger.Debug($"Success caching 7TV cosmetics ({m_Paints.Count} Paints).");
                         }
                         else
-                            ChatPlexSDK.Logger.Error($"Unsuccessful status code when requesting 7TV cosmetics. {l_Response.ReasonPhrase}");
+                            ChatPlexSDK.Logger.Error(
+                                $"Unsuccessful status code when requesting 7TV cosmetics. {l_Response.ReasonPhrase}");
                     }
                 }
                 catch (Exception l_Exception)
                 {
-                    ChatPlexSDK.Logger.Error($"An error occurred while requesting 7TV cosmetics.");
+                    ChatPlexSDK.Logger.Error("An error occurred while requesting 7TV cosmetics.");
                     ChatPlexSDK.Logger.Error(l_Exception);
                 }
             }
@@ -156,6 +168,7 @@ namespace CP_SDK.Chat.Services.Twitch
             p_Data = null;
             return false;
         }
+
         /// <summary>
         /// Try get a custom user display name
         /// </summary>
@@ -169,23 +182,32 @@ namespace CP_SDK.Chat.Services.Twitch
             if (string.IsNullOrEmpty(p_UserID))
                 return false;
 
-            if (m_PaintCache.TryGetValue(p_UserID, out var l_Cached))
+            if (m_PaintCache.TryGetValue(p_UserID, out string l_Cached))
             {
                 p_PaintedName = l_Cached;
                 return true;
             }
-            else if (m_Paints.TryGetValue(p_UserID, out var l_Paint))
+
+            if (m_Paints.TryGetValue(p_UserID, out CachedPaintStop[] l_Paint))
             {
-                var l_PaintedName = "";
+                string l_PaintedName = "";
                 for (int l_C = 0; l_C < p_Default.Length; ++l_C)
                 {
-                    var l_Progress = (float)l_C / (float)p_Default.Length;
-                    var l_StopA = new CachedPaintStop() { Stop = -1f, StopColor = Color.black };
-                    var l_StopB = new CachedPaintStop() { Stop = -1f, StopColor = Color.black };
+                    float l_Progress = l_C / (float)p_Default.Length;
+                    var l_StopA = new CachedPaintStop
+                    {
+                        Stop      = -1f,
+                        StopColor = Color.black
+                    };
+                    var l_StopB = new CachedPaintStop
+                    {
+                        Stop      = -1f,
+                        StopColor = Color.black
+                    };
 
                     for (int l_S = 0; l_S < l_Paint.Length; ++l_S)
                     {
-                        var l_CurrentStop = l_Paint[l_S];
+                        CachedPaintStop l_CurrentStop = l_Paint[l_S];
                         if (l_CurrentStop.Stop >= l_StopA.Stop && l_CurrentStop.Stop <= l_Progress)
                             l_StopA = l_CurrentStop;
                         else if (l_CurrentStop.Stop >= l_Progress)
@@ -195,7 +217,8 @@ namespace CP_SDK.Chat.Services.Twitch
                         }
                     }
 
-                    var l_Color = Color.Lerp(l_StopA.StopColor, l_StopB.StopColor, (l_Progress - l_StopA.Stop) / (l_StopB.Stop - l_StopA.Stop));
+                    Color l_Color = Color.Lerp(l_StopA.StopColor, l_StopB.StopColor,
+                                               (l_Progress - l_StopA.Stop) / (l_StopB.Stop - l_StopA.Stop));
                     l_PaintedName += "<color=" + ColorU.ToHexRGBA(l_Color) + ">" + p_Default[l_C] + "</color>";
                 }
 
@@ -217,21 +240,22 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <returns></returns>
         private async Task<int> RequestGlobalEmotes()
         {
-            var l_URL = "https://7tv.io/v3/emote-sets/global";
+            string l_URL = "https://7tv.io/v3/emote-sets/global";
             ChatPlexSDK.Logger.Debug($"Requesting 7TV {s_PLATFORM_NAME} global emotes. {l_URL}");
 
             try
             {
-                using (HttpRequestMessage l_Request = new HttpRequestMessage(HttpMethod.Get, l_URL))
+                using (var l_Request = new HttpRequestMessage(HttpMethod.Get, l_URL))
                 {
-                    var l_Response = await m_HTTPClient.SendAsync(l_Request);
+                    HttpResponseMessage l_Response = await m_HTTPClient.SendAsync(l_Request);
                     if (!l_Response.IsSuccessStatusCode)
                     {
-                        ChatPlexSDK.Logger.Error($"Unsuccessful status code when requesting 7TV {s_PLATFORM_NAME} global emotes. {l_Response.ReasonPhrase}");
+                        ChatPlexSDK.Logger.Error(
+                            $"Unsuccessful status code when requesting 7TV {s_PLATFORM_NAME} global emotes. {l_Response.ReasonPhrase}");
                         return 0;
                     }
 
-                    var l_JSON = JSON.Parse(await l_Response.Content.ReadAsStringAsync());
+                    JSONNode l_JSON = JSON.Parse(await l_Response.Content.ReadAsStringAsync());
                     if (l_JSON == null || !l_JSON.IsObject)
                         return 0;
 
@@ -246,6 +270,7 @@ namespace CP_SDK.Chat.Services.Twitch
 
             return 0;
         }
+
         /// <summary>
         /// Request channel emotes
         /// </summary>
@@ -253,25 +278,26 @@ namespace CP_SDK.Chat.Services.Twitch
         /// <returns></returns>
         private async Task<int> RequestChannelEmotes(string p_RequesterID)
         {
-            var l_URL = $"https://7tv.io/v3/users/{s_REQUEST_PLATFORM_NAME}/{p_RequesterID}";
+            string l_URL = $"https://7tv.io/v3/users/{s_REQUEST_PLATFORM_NAME}/{p_RequesterID}";
             ChatPlexSDK.Logger.Debug($"Requesting 7TV {s_PLATFORM_NAME} channel emotes. {l_URL}");
 
             try
             {
-                using (HttpRequestMessage l_Request = new HttpRequestMessage(HttpMethod.Get, l_URL))
+                using (var l_Request = new HttpRequestMessage(HttpMethod.Get, l_URL))
                 {
-                    var l_Response = await m_HTTPClient.SendAsync(l_Request);
+                    HttpResponseMessage l_Response = await m_HTTPClient.SendAsync(l_Request);
                     if (!l_Response.IsSuccessStatusCode)
                     {
-                        ChatPlexSDK.Logger.Error($"Unsuccessful status code when requesting 7TV {s_PLATFORM_NAME} channel emotes. {l_Response.ReasonPhrase}");
+                        ChatPlexSDK.Logger.Error(
+                            $"Unsuccessful status code when requesting 7TV {s_PLATFORM_NAME} channel emotes. {l_Response.ReasonPhrase}");
                         return 0;
                     }
 
-                    var l_JSON = JSON.Parse(await l_Response.Content.ReadAsStringAsync());
+                    JSONNode l_JSON = JSON.Parse(await l_Response.Content.ReadAsStringAsync());
                     if (l_JSON == null || !l_JSON.HasKey("emote_set"))
                         return 0;
 
-                    var l_EmoteSet = l_JSON["emote_set"].AsObject;
+                    JSONObject l_EmoteSet = l_JSON["emote_set"].AsObject;
                     return _7TVUtils.ParseEmoteSet(this, l_EmoteSet, "7TVChannelEmote", p_RequesterID);
                 }
             }
@@ -292,28 +318,30 @@ namespace CP_SDK.Chat.Services.Twitch
         /// </summary>
         /// <param name="p_Paint">7TV raw paint</param>
         /// <returns></returns>
-        private static CachedPaintStop[] CachePaint(Models.Twitch._7TVCosmetics._7TVPaint p_Paint)
+        private static CachedPaintStop[] CachePaint(_7TVCosmetics._7TVPaint p_Paint)
         {
-            if (p_Paint.stops == null || p_Paint.stops.Length == 0/* || (!l_Paint.color.HasValue && l_Paint.stops.Length < 2)*/)
+            if (p_Paint.stops        == null ||
+                p_Paint.stops.Length == 0 /* || (!l_Paint.color.HasValue && l_Paint.stops.Length < 2)*/)
                 return null;
 
-            var l_DefaultColor = p_Paint.color.HasValue ? ConvertColor(p_Paint.color.Value) : (Color32)Color.black;
-            var l_Stops = null as List<(float, Color32)>;
+            Color32 l_DefaultColor = p_Paint.color.HasValue ? ConvertColor(p_Paint.color.Value) : (Color32)Color.black;
+            var     l_Stops        = null as List<(float, Color32)>;
 
             if (p_Paint.shape == "circle")
             {
                 l_Stops = new List<(float at, Color32)>();
 
-                var l_CenterToRight = p_Paint.stops.Select(x => (x.at, ConvertColor(x.color))).ToList();
+                List<(float at, Color32)> l_CenterToRight =
+                    p_Paint.stops.Select(x => (x.at, ConvertColor(x.color))).ToList();
 
                 if (p_Paint.repeat)
                 {
-                    var l_RepeatCount = (int)(1f / l_CenterToRight.Max(x => x.at));
-                    var l_BaseCount = l_CenterToRight.Count;
+                    int l_RepeatCount = (int)(1f / l_CenterToRight.Max(x => x.at));
+                    int l_BaseCount   = l_CenterToRight.Count;
 
                     for (int l_R = 0; l_R < l_RepeatCount - 1; ++l_R)
                     {
-                        var l_Offset = (1f / (float)l_RepeatCount) * (l_R + 1);
+                        float l_Offset = 1f / l_RepeatCount * (l_R + 1);
                         for (int l_S = 0; l_S < l_BaseCount; ++l_S)
                             l_CenterToRight.Add((l_Offset + l_CenterToRight[l_S].at, l_CenterToRight[l_S].Item2));
                     }
@@ -326,7 +354,7 @@ namespace CP_SDK.Chat.Services.Twitch
 
                 for (int l_Part = 0; l_Part < 2; ++l_Part)
                 {
-                    foreach (var l_Stop in l_CenterToRight)
+                    foreach ((float at, Color32) l_Stop in l_CenterToRight)
                     {
                         if (l_Part == 0)
                             l_Stops.Add(((1f - l_Stop.at) / 2f, l_Stop.Item2));
@@ -341,20 +369,25 @@ namespace CP_SDK.Chat.Services.Twitch
 
                 if (p_Paint.repeat)
                 {
-                    var l_RepeatCount = (int)(1f / l_Stops.Max(x => x.Item1));
-                    var l_BaseCount = l_Stops.Count;
+                    int l_RepeatCount = (int)(1f / l_Stops.Max(x => x.Item1));
+                    int l_BaseCount   = l_Stops.Count;
 
                     for (int l_R = 0; l_R < l_RepeatCount - 1; ++l_R)
                     {
-                        var l_Offset = (1f / (float)l_RepeatCount) * (l_R + 1);
+                        float l_Offset = 1f / l_RepeatCount * (l_R + 1);
                         for (int l_S = 0; l_S < l_BaseCount; ++l_S)
                             l_Stops.Add((l_Offset + l_Stops[l_S].Item1, l_Stops[l_S].Item2));
                     }
                 }
             }
 
-            return l_Stops.Distinct().OrderBy(x => x.Item1).Select(x => new CachedPaintStop() { Stop = x.Item1, StopColor = x.Item2 }).ToArray();
+            return l_Stops.Distinct().OrderBy(x => x.Item1).Select(x => new CachedPaintStop
+            {
+                Stop      = x.Item1,
+                StopColor = x.Item2
+            }).ToArray();
         }
+
         /// <summary>
         /// Convert int color to Color object
         /// </summary>
@@ -365,8 +398,8 @@ namespace CP_SDK.Chat.Services.Twitch
             return new Color32(
                 (byte)((p_Color >> 24) & 0xFF),
                 (byte)((p_Color >> 16) & 0xFF),
-                (byte)((p_Color >> 8) & 0xFF),
-                (byte)((p_Color >> 0) & 0xFF)
+                (byte)((p_Color >> 8)  & 0xFF),
+                (byte)((p_Color >> 0)  & 0xFF)
             );
         }
     }

@@ -1,5 +1,5 @@
-﻿using System;
-using System.IO;
+﻿using System.IO;
+using CP_SDK.Misc;
 
 namespace CP_SDK.Animation.APNG.Chunks
 {
@@ -8,42 +8,39 @@ namespace CP_SDK.Animation.APNG.Chunks
     /// </summary>
     internal class fdATChunk : Chunk
     {
-        private uint m_SequenceNumber;
-        private byte[] m_FrameData;
-
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
         /// Sequence number of the animation chunk, starting from 0
         /// </summary>
-        internal uint SequenceNumber => m_SequenceNumber;
+        internal uint SequenceNumber { get; private set; }
+
         /// <summary>
         /// Gets or sets the frame data.
         /// </summary>
         /// <value>The frame data.</value>
-        internal byte[] FrameData => m_FrameData;
+        internal byte[] FrameData { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="AnimatedImages.fdATChunk"/> class.
+        /// Initializes a new instance of the <see cref="AnimatedImages.fdATChunk" /> class.
         /// </summary>
         /// <param name="p_MemoryStream">Memory stream of chunk data.</param>
         internal fdATChunk(MemoryStream p_MemoryStream)
             : base(p_MemoryStream)
         {
-
         }
+
         /// <summary>
-        /// Initializes a new instance of the <see cref="AnimatedImages.fdATChunk"/> class.
+        /// Initializes a new instance of the <see cref="AnimatedImages.fdATChunk" /> class.
         /// </summary>
         /// <param name="p_Chunk">Chunk data.</param>
         internal fdATChunk(Chunk p_Chunk)
             : base(p_Chunk)
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -61,7 +58,7 @@ namespace CP_SDK.Animation.APNG.Chunks
                 l_CRCStream.WriteBytes(new[] { (byte)'I', (byte)'D', (byte)'A', (byte)'T' });
                 l_CRCStream.WriteBytes(FrameData);
 
-                l_NewCRC = Misc.CRC.Calculate(l_CRCStream.ToArray());
+                l_NewCRC = CRC.Calculate(l_CRCStream.ToArray());
             }
 
             using (var l_DataStream = new MemoryStream())
@@ -85,8 +82,8 @@ namespace CP_SDK.Animation.APNG.Chunks
         /// <param name="p_Stream">Memory Stream of chunk data.</param>
         protected override void ParseData(MemoryStream p_Stream)
         {
-            m_SequenceNumber    = Helper.ConvertEndian(p_Stream.ReadUInt32());
-            m_FrameData         = p_Stream.ReadBytes((int)Length - 4);
+            SequenceNumber = Helper.ConvertEndian(p_Stream.ReadUInt32());
+            FrameData      = p_Stream.ReadBytes((int)Length - 4);
         }
     }
 }

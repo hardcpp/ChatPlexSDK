@@ -16,24 +16,21 @@ namespace CP_SDK.Unity
         /// <summary>
         /// Max queue size
         /// </summary>
-        const int MAX_QUEUE_SIZE = 1000;
+        private const int MAX_QUEUE_SIZE = 1000;
+
         /// <summary>
         /// Self instance (singleton)
         /// </summary>
-        static MTMainThreadInvoker m_Instance;
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
+        private static MTMainThreadInvoker m_Instance;
 
         /// <summary>
-        /// Queue class
+        /// Whether a living invoker exists. Enqueue() runs on background threads,
+        /// so it must gate on this plain managed flag: checking `!m_Instance`
+        /// touches a Unity native object off the main thread, which can block
+        /// waiting for the main thread while holding m_Lock — deadlocking
+        /// against Update() on the main thread.
         /// </summary>
-        private class Queue
-        {
-            public Action[] Data = new Action[MAX_QUEUE_SIZE];
-            public int ReadPos = 0;
-            public int WritePos = 0;
-        }
+        private static volatile bool m_Active;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -41,32 +38,127 @@ namespace CP_SDK.Unity
         /// <summary>
         /// Maximum single frame task execution time
         /// </summary>
-        private static TimeSpan m_YieldAfterTime = TimeSpan.FromMilliseconds(.5);
+        private static readonly TimeSpan m_YieldAfterTime = TimeSpan.FromMilliseconds(.5);
+
         /// <summary>
         /// Stop watch instance
         /// </summary>
-        private static Stopwatch m_StopWatch = new Stopwatch();
+        private static readonly Stopwatch m_StopWatch = new Stopwatch();
+
+        /// <summary>
+        /// Guards m_Queues, m_FrontQueue, m_ProcessingQueue and m_Queued.
+        /// A dedicated lock object is required: locking on m_Queues itself breaks as
+        /// soon as Destroy() replaces that array, splitting mutual exclusion between
+        /// threads (and letting Enqueue race with the reset below).
+        /// </summary>
+        private static readonly object m_Lock = new object();
+
         /// <summary>
         /// Queues instance
         /// </summary>
-        private static Queue[] m_Queues = new Queue[2]
-        {
-            new Queue(),
-            new Queue()
-        };
+        private static Queue[] m_Queues = new Queue[2] { new Queue(), new Queue() };
+
         /// <summary>
         /// Have queued actions
         /// </summary>
-        private static volatile bool m_Queued = false;
+        private static volatile bool m_Queued;
+
         /// <summary>
         /// Current front queue
         /// </summary>
-        private static int m_FrontQueue = 0;
+        private static int m_FrontQueue;
+
         private static int m_ProcessingQueue = -1;
+
+        /// <summary>
+        /// Number of actions claimed in the current batch. Snapshotted under the
+        /// lock at claim time so the drain loop terminates regardless of later
+        /// enqueues or queue resets.
+        /// </summary>
+        private static int m_ProcessingCount;
+
         /// <summary>
         /// Main thread reference
         /// </summary>
         private static Thread _mainThread;
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// On component awake
+        /// </summary>
+        private void Awake() => _mainThread = Thread.CurrentThread;
+
+        ////////////////////////////////////////////////////////////////////////////
+        ////////////////////////////////////////////////////////////////////////////
+
+        /// <summary>
+        /// Unity GameObject update
+        /// </summary>
+        private void Update()
+        {
+            bool l_JustClaimed = false;
+
+            if (m_ProcessingQueue == -1)
+            {
+                lock (m_Lock)
+                {
+                    if (!m_Queued)
+                        return;
+
+                    /// Swap the front queue and claim the previous one. Enqueues
+                    /// from this point on go to the new front queue, so the
+                    /// claimed queue is only written to by this thread.
+                    m_ProcessingQueue = m_FrontQueue;
+                    m_FrontQueue      = (m_FrontQueue + 1) & 1;
+                    m_Queued          = false;
+
+                    /// Snapshot the batch size now. The drain loop below must
+                    /// not consult the live WritePos: any concurrent reset or
+                    /// write would let it spin on stale state, and a yield
+                    /// resumes exactly where the previous frame left off.
+                    m_ProcessingCount = m_Queues[m_ProcessingQueue].WritePos;
+                    l_JustClaimed     = true;
+                }
+            }
+
+            Queue l_Queue = m_Queues[m_ProcessingQueue];
+
+#if DEBUG
+            if (l_JustClaimed)
+                ChatPlexSDK.Logger.Debug($"[CP_SDK.Unity][MTMainThreadInvoker.Update] Claiming {m_ProcessingCount} actions.");
+#endif
+
+            m_StopWatch.Restart();
+
+            while (l_Queue.ReadPos < m_ProcessingCount && m_StopWatch.Elapsed < m_YieldAfterTime)
+            {
+                Action l_Action = l_Queue.Data[l_Queue.ReadPos];
+                l_Queue.Data[l_Queue.ReadPos++] = null;
+                try
+                {
+                    l_Action();
+                }
+                catch (Exception l_Exception)
+                {
+                    ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTMainThreadInvoker.Update] Error:");
+                    ChatPlexSDK.Logger.Error(l_Exception);
+                }
+            }
+
+            if (l_Queue.ReadPos == m_ProcessingCount)
+            {
+#if DEBUG
+                ChatPlexSDK.Logger.Debug("[CP_SDK.Unity][MTMainThreadInvoker.Update] Batch drained.");
+#endif
+
+                l_Queue.ReadPos   = 0;
+                l_Queue.WritePos  = 0;
+                m_ProcessingCount = 0;
+                m_ProcessingQueue = -1;
+            }
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -80,8 +172,10 @@ namespace CP_SDK.Unity
             {
                 m_Instance = new GameObject("[CP_SDK.Unity.MTMainThreadInvoker]").AddComponent<MTMainThreadInvoker>();
                 DontDestroyOnLoad(m_Instance.gameObject);
+                m_Active = true;
             }
         }
+
         /// <summary>
         /// Stop
         /// </summary>
@@ -90,17 +184,19 @@ namespace CP_SDK.Unity
             if (!m_Instance)
                 return;
 
-            /// Clear queues
-            m_Queues = new Queue[2]
-            {
-                new Queue(),
-                new Queue()
-            };
-            m_FrontQueue = 0;
-            m_ProcessingQueue = -1;
-            m_Queued = false;
+            m_Active = false;
 
-            GameObject.Destroy(m_Instance.gameObject);
+            lock (m_Lock)
+            {
+                /// Clear queues
+                m_Queues          = new Queue[2] { new Queue(), new Queue() };
+                m_FrontQueue      = 0;
+                m_ProcessingQueue = -1;
+                m_ProcessingCount = 0;
+                m_Queued          = false;
+            }
+
+            Destroy(m_Instance.gameObject);
             m_Instance = null;
         }
 
@@ -112,9 +208,7 @@ namespace CP_SDK.Unity
         /// </summary>
         /// <returns></returns>
         public static bool IsMainThread()
-        {
-            return _mainThread.Equals(System.Threading.Thread.CurrentThread);
-        }
+            => _mainThread != null && ReferenceEquals(_mainThread, Thread.CurrentThread);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -129,79 +223,43 @@ namespace CP_SDK.Unity
             if (p_Action == null)
                 return;
 
-            lock (m_Queues)
+            bool l_Overflow = false;
+
+            lock (m_Lock)
             {
-                var l_Queue = m_Queues[m_FrontQueue];
+                /// Never queue work that no living invoker will ever drain.
+                if (!m_Active)
+                    return;
+
+                Queue l_Queue = m_Queues[m_FrontQueue];
                 if (l_Queue.WritePos >= MAX_QUEUE_SIZE)
                 {
-                    ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTMainThreadInvoker.Enqueue] Too many actions pushed!");
-                    return;
+                    l_Overflow = true;
                 }
-
-                l_Queue.Data[l_Queue.WritePos++] = p_Action;
-                m_Queued = true;
+                else
+                {
+                    l_Queue.Data[l_Queue.WritePos++] = p_Action;
+                    m_Queued                         = true;
+                }
             }
+
+            /// Log outside the lock: a blocking file write must not stall
+            /// every other producer waiting on m_Lock.
+            if (l_Overflow)
+                ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTMainThreadInvoker.Enqueue] Too many actions pushed!");
         }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// Unity GameObject update
+        /// Queue class
         /// </summary>
-        private void Update()
+        private class Queue
         {
-            if (m_ProcessingQueue == -1)
-            {
-                lock (m_Queues)
-                {
-                    if (!m_Queued)
-                        return;
-
-                    m_ProcessingQueue = m_FrontQueue;
-                    m_FrontQueue = (m_FrontQueue + 1) & 1;
-                    m_Queued = false;
-                }
-            }
-
-            // Finish the older batch before swapping in work queued during its execution.
-            var l_Queue = m_Queues[m_ProcessingQueue];
-
-            m_StopWatch.Restart();
-
-            do
-            {
-                var l_Action = l_Queue.Data[l_Queue.ReadPos];
-                l_Queue.Data[l_Queue.ReadPos++] = null;
-                try
-                {
-                    l_Action();
-                }
-                catch (Exception l_Exception)
-                {
-                    ChatPlexSDK.Logger.Error("[CP_SDK.Unity][MTMainThreadInvoker.Update] Error:");
-                    ChatPlexSDK.Logger.Error(l_Exception);
-                }
-
-            } while (l_Queue.ReadPos < l_Queue.WritePos && m_StopWatch.Elapsed < m_YieldAfterTime);
-
-            if (l_Queue.ReadPos == l_Queue.WritePos)
-            {
-                l_Queue.ReadPos = 0;
-                l_Queue.WritePos = 0;
-                m_ProcessingQueue = -1;
-            }
-        }
-
-        ////////////////////////////////////////////////////////////////////////////
-        ////////////////////////////////////////////////////////////////////////////
-
-        /// <summary>
-        /// On component awake
-        /// </summary>
-        private void Awake()
-        {
-            _mainThread = System.Threading.Thread.CurrentThread;
+            public readonly Action[] Data = new Action[MAX_QUEUE_SIZE];
+            public          int      ReadPos;
+            public          int      WritePos;
         }
     }
 }

@@ -1,5 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
+using CP_SDK.UI.Data;
 using UnityEngine;
 
 namespace CP_SDK.XUI
@@ -8,22 +11,23 @@ namespace CP_SDK.XUI
     /// CVVList XUI Element
     /// </summary>
     public class XUIVVList
-        : IXUIElement, IXUIElementReady<XUIVVList, UI.Components.CVVList>, IXUIBindable<XUIVVList>
+        : IXUIElement, IXUIElementReady<XUIVVList, CVVList>, IXUIBindable<XUIVVList>
     {
-        private UI.Components.CVVList m_Element = null;
-
-        private event Action<UI.Components.CVVList> m_OnReady;
+        private event Action<CVVList> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
         public override RectTransform RTransform => Element?.RTransform;
-        public UI.Components.CVVList Element => m_Element;
+        public          CVVList       Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        protected XUIVVList(string p_Name) : base(p_Name) { }
+        protected XUIVVList(string p_Name)
+            : base(p_Name)
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -33,6 +37,7 @@ namespace CP_SDK.XUI
         /// </summary>
         public static XUIVVList Make()
             => new XUIVVList("XUIVVList");
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -49,12 +54,16 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element = UI.UISystem.VVListFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.VVListFactory.Create(m_InitialName, p_Parent);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUIVVList.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUIVVList.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -67,12 +76,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUIVVList OnReady(Action<UI.Components.CVVList> p_Functor)
+        public XUIVVList OnReady(Action<CVVList> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -93,7 +103,8 @@ namespace CP_SDK.XUI
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public XUIVVList OnListItemSelected(Action<UI.Data.IListItem> p_Functor, bool p_Add = true) => OnReady(x => x.OnListItemSelected(p_Functor, p_Add));
+        public XUIVVList OnListItemSelected(Action<IListItem> p_Functor, bool p_Add = true)
+            => OnReady(x => x.OnListItemSelected(p_Functor, p_Add));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -112,26 +123,31 @@ namespace CP_SDK.XUI
         /// Set list cell prefab
         /// </summary>
         /// <param name="p_Prefab">New prefab</param>
-        public XUIVVList SetListCellPrefab(UI.Data.IListCell p_Prefab) => OnReady(x => x.SetListCellPrefab(p_Prefab));
+        public XUIVVList SetListCellPrefab(IListCell p_Prefab) => OnReady(x => x.SetListCellPrefab(p_Prefab));
+
         /// <summary>
         /// Set list items
         /// </summary>
         /// <param name="p_ListItems">New items</param>
         /// <returns></returns>
-        public XUIVVList SetListItems(List<UI.Data.IListItem> p_ListItems) => OnReady(x => x.SetListItems(p_ListItems));
+        public XUIVVList SetListItems(List<IListItem> p_ListItems) => OnReady(x => x.SetListItems(p_ListItems));
+
         /// <summary>
         /// Set list items
         /// </summary>
         /// <param name="p_ListItems">New items</param>
         /// <returns></returns>
-        public XUIVVList SetListItems<T>(List<T> p_ListItems) where T : UI.Data.IListItem => OnReady(x => x.SetListItems<T>(p_ListItems));
+        public XUIVVList SetListItems<T>(List<T> p_ListItems) where T : IListItem
+            => OnReady(x => x.SetListItems(p_ListItems));
+
         /// <summary>
         /// Set selected list item
         /// </summary>
         /// <param name="p_ListItem">Selected list item</param>
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
-        public XUIVVList SetSelectedListItem(UI.Data.IListItem p_ListItem, bool p_Notify = true) => OnReady(x => x.SetSelectedListItem(p_ListItem, p_Notify));
+        public XUIVVList SetSelectedListItem(IListItem p_ListItem, bool p_Notify = true)
+            => OnReady(x => x.SetSelectedListItem(p_ListItem, p_Notify));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -141,17 +157,20 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_ListItem">Item to add</param>
         /// <returns></returns>
-        public XUIVVList AddListItem(UI.Data.IListItem p_ListItem) => OnReady(x => x.AddListItem(p_ListItem));
+        public XUIVVList AddListItem(IListItem p_ListItem) => OnReady(x => x.AddListItem(p_ListItem));
+
         /// <summary>
         /// Sort list items by a functor
         /// </summary>
         /// <param name="p_Functor"></param>
-        public XUIVVList SortListItems(Func<UI.Data.IListItem, UI.Data.IListItem, int> p_Functor) => OnReady(x => x.SortListItems(p_Functor));
+        public XUIVVList SortListItems(Func<IListItem, IListItem, int> p_Functor)
+            => OnReady(x => x.SortListItems(p_Functor));
+
         /// <summary>
         /// Remove a list item
         /// </summary>
         /// <param name="p_ListItem">Item to remove</param>
         /// <returns></returns>
-        public XUIVVList RemoveListItem(UI.Data.IListItem p_ListItem) => OnReady(x => x.RemoveListItem(p_ListItem));
+        public XUIVVList RemoveListItem(IListItem p_ListItem) => OnReady(x => x.RemoveListItem(p_ListItem));
     }
 }

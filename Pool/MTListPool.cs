@@ -7,6 +7,5 @@ namespace CP_SDK.Pool
     /// </summary>
     public class MTListPool<T> : MTCollectionPool<List<T>, T>
     {
-
     }
 }

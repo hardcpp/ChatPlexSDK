@@ -9,10 +9,10 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CIconButton : MonoBehaviour
     {
-        public abstract RectTransform   RTransform  { get; }
-        public abstract LayoutElement   LElement    { get; }
-        public abstract Button          ButtonC     { get; }
-        public abstract Image           IconImageC  { get; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
+        public abstract Button        ButtonC    { get; }
+        public abstract Image         IconImageC { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -39,6 +39,7 @@ namespace CP_SDK.UI.Components
             LElement.preferredWidth = p_Width;
             return this;
         }
+
         /// <summary>
         /// Set preferred height
         /// </summary>
@@ -46,8 +47,8 @@ namespace CP_SDK.UI.Components
         /// <returns></returns>
         public virtual CIconButton SetHeight(float p_Height)
         {
-            RTransform.sizeDelta        = new Vector2(RTransform.sizeDelta.x, p_Height);
-            LElement.preferredHeight    = p_Height;
+            RTransform.sizeDelta     = new Vector2(RTransform.sizeDelta.x, p_Height);
+            LElement.preferredHeight = p_Height;
             return this;
         }
         ////////////////////////////////////////////////////////////////////////////
@@ -63,6 +64,7 @@ namespace CP_SDK.UI.Components
             IconImageC.color = p_Color;
             return this;
         }
+
         /// <summary>
         /// Set button interactable state
         /// </summary>
@@ -73,6 +75,7 @@ namespace CP_SDK.UI.Components
             ButtonC.interactable = p_Interactable;
             return this;
         }
+
         /// <summary>
         /// Set button sprite
         /// </summary>

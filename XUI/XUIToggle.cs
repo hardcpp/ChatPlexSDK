@@ -1,4 +1,6 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using UnityEngine;
 
 namespace CP_SDK.XUI
@@ -7,22 +9,23 @@ namespace CP_SDK.XUI
     /// CToggle XUI Element
     /// </summary>
     public class XUIToggle
-        : IXUIElement, IXUIElementReady<XUIToggle, UI.Components.CToggle>, IXUIBindable<XUIToggle>
+        : IXUIElement, IXUIElementReady<XUIToggle, CToggle>, IXUIBindable<XUIToggle>
     {
-        private UI.Components.CToggle m_Toggle = null;
-
-        private event Action<UI.Components.CToggle> m_OnReady;
+        private event Action<CToggle> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform           RTransform  => Element?.RTransform;
-        public          UI.Components.CToggle   Element     => m_Toggle;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          CToggle       Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        protected XUIToggle(string p_Name) : base(p_Name) { }
+        protected XUIToggle(string p_Name)
+            : base(p_Name)
+        {
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -32,6 +35,7 @@ namespace CP_SDK.XUI
         /// </summary>
         public static XUIToggle Make()
             => new XUIToggle("XUIToggle");
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -48,12 +52,15 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Toggle = UI.UISystem.ToggleFactory.Create(m_InitialName, p_Parent);
+            Element = UISystem.ToggleFactory.Create(m_InitialName, p_Parent);
 
-            try { m_OnReady?.Invoke(m_Toggle); }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUIToggle.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUIToggle.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -66,12 +73,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUIToggle OnReady(Action<UI.Components.CToggle> p_Functor)
+        public XUIToggle OnReady(Action<CToggle> p_Functor)
         {
-            if (m_Toggle)     p_Functor?.Invoke(m_Toggle);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -92,7 +100,8 @@ namespace CP_SDK.XUI
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public XUIToggle OnValueChanged(Action<bool> p_Functor, bool p_Add = true) => OnReady((x) => x.OnValueChanged(p_Functor, p_Add));
+        public XUIToggle OnValueChanged(Action<bool> p_Functor, bool p_Add = true)
+            => OnReady(x => x.OnValueChanged(p_Functor, p_Add));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -113,12 +122,13 @@ namespace CP_SDK.XUI
         /// <param name="p_Interactable">New state</param>
         /// <returns></returns>
         public XUIToggle SetInteractable(bool p_Interactable) => OnReady(x => x.SetInteractable(p_Interactable));
+
         /// <summary>
         /// Set value
         /// </summary>
         /// <param name="p_Value">Value</param>
         /// <param name="p_Notify">Notify?</param>
         /// <returns></returns>
-        public XUIToggle SetValue(bool p_Value, bool p_Notify = true) => OnReady((x) => x.SetValue(p_Value, p_Notify));
+        public XUIToggle SetValue(bool p_Value, bool p_Notify = true) => OnReady(x => x.SetValue(p_Value, p_Notify));
     }
 }

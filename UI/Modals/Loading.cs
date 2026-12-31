@@ -1,7 +1,8 @@
-﻿using CP_SDK.Unity.Extensions;
+﻿using System;
 using CP_SDK.XUI;
-using System;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CP_SDK.UI.Modals
 {
@@ -10,10 +11,10 @@ namespace CP_SDK.UI.Modals
     /// </summary>
     public sealed class Loading : IModal
     {
-        private XUIText             m_Message       = null;
-        private XUISecondaryButton  m_CancelButton  = null;
+        private XUISecondaryButton m_CancelButton;
 
-        private Action m_CancelCallback = null;
+        private Action  m_CancelCallback;
+        private XUIText m_Message;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -27,31 +28,29 @@ namespace CP_SDK.UI.Modals
                 return;
 
             Templates.ModalRectLayout(
-                XUIImage.Make()
-                    .SetWidth(20.0f).SetHeight(20.0f)
-                    .SetEnhancedImage(UISystem.GetLoadingAnimation()),
-
-                XUIHLayout.Make(
-                    XUIText.Make("Message...")
-                        .SetAlign(TMPro.TextAlignmentOptions.Top)
-                        .SetColor(Color.yellow)
-                        .Bind(ref m_Message)
+                    XUIImage.Make()
+                        .SetWidth(20.0f).SetHeight(20.0f)
+                        .SetEnhancedImage(UISystem.GetLoadingAnimation()),
+                    XUIHLayout.Make(
+                            XUIText.Make("Message...")
+                                .SetAlign(TextAlignmentOptions.Top)
+                                .SetColor(Color.yellow)
+                                .Bind(ref m_Message)
+                        )
+                        .OnReady(x => x.HOrVLayoutGroup.childForceExpandWidth = true)
+                        .OnReady(x => x.CSizeFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained),
+                    XUISecondaryButton.Make("Cancel", OnCancelButton)
+                        .SetWidth(40f)
+                        .Bind(ref m_CancelButton)
                 )
-                .OnReady(x => x.HOrVLayoutGroup.childForceExpandWidth = true)
-                .OnReady(x => x.CSizeFitter.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained),
-
-                XUISecondaryButton.Make("Cancel", OnCancelButton)
-                    .SetWidth(40f)
-                    .Bind(ref m_CancelButton)
-            )
-            .BuildUI(transform);
+                .BuildUI(transform);
         }
+
         /// <summary>
         /// On modal close
         /// </summary>
         public override void OnClose()
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -78,10 +77,7 @@ namespace CP_SDK.UI.Modals
         /// Set message
         /// </summary>
         /// <param name="p_Message">New message</param>
-        public void SetMessage(string p_Message)
-        {
-            m_Message.SetText(p_Message);
-        }
+        public void SetMessage(string p_Message) => m_Message.SetText(p_Message);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -93,10 +89,13 @@ namespace CP_SDK.UI.Modals
         {
             VController.CloseModal(this);
 
-            try { m_CancelCallback?.Invoke(); }
-            catch (System.Exception l_Exception)
+            try
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI.Modals][Loading.OnCancelButton] Error:");
+                m_CancelCallback?.Invoke();
+            }
+            catch (Exception l_Exception)
+            {
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI.Modals][Loading.OnCancelButton] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }

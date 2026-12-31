@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Linq;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using UnityEngine;
 
 namespace CP_SDK.XUI
@@ -8,17 +10,15 @@ namespace CP_SDK.XUI
     /// CTabControl XUI Element
     /// </summary>
     public class XUITabControl
-        : IXUIElement, IXUIElementReady<XUITabControl, UI.Components.CTabControl>, IXUIBindable<XUITabControl>
+        : IXUIElement, IXUIElementReady<XUITabControl, CTabControl>, IXUIBindable<XUITabControl>
     {
-        private UI.Components.CTabControl m_Element = null;
-
-        private event Action<UI.Components.CTabControl> m_OnReady;
+        private event Action<CTabControl> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform               RTransform  => Element?.RTransform;
-        public          UI.Components.CTabControl   Element     => m_Element;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          CTabControl   Element    { get; private set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -38,6 +38,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Tabs">Tabs</param>
         public static XUITabControl Make(params (string, IXUIElement)[] p_Tabs)
             => new XUITabControl("XUITabControl", p_Tabs);
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -55,12 +56,16 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element = UI.UISystem.TabControl.Create(m_InitialName, p_Parent);
+            Element = UISystem.TabControl.Create(m_InitialName, p_Parent);
 
-            try { m_OnReady?.Invoke(m_Element); m_OnReady = null; }
+            try
+            {
+                m_OnReady?.Invoke(Element);
+                m_OnReady = null;
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][XUITabControl.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.XUI][XUITabControl.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -73,12 +78,13 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Functor">Functor to add</param>
         /// <returns></returns>
-        public XUITabControl OnReady(Action<UI.Components.CTabControl> p_Functor)
+        public XUITabControl OnReady(Action<CTabControl> p_Functor)
         {
-            if (m_Element)    p_Functor?.Invoke(m_Element);
+            if (Element) p_Functor?.Invoke(Element);
             else m_OnReady += p_Functor;
             return this;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -99,7 +105,8 @@ namespace CP_SDK.XUI
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public XUITabControl OnActiveChanged(Action<int> p_Functor, bool p_Add = true) => OnReady(x => x.OnActiveChanged(p_Functor, p_Add));
+        public XUITabControl OnActiveChanged(Action<int> p_Functor, bool p_Add = true)
+            => OnReady(x => x.OnActiveChanged(p_Functor, p_Add));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -120,7 +127,9 @@ namespace CP_SDK.XUI
         /// <param name="p_Index">New active index</param>
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
-        public XUITabControl SetActiveTab(int p_Index, bool p_Notify = true) => OnReady(x => x.SetActiveTab(p_Index, p_Notify));
+        public XUITabControl SetActiveTab(int p_Index, bool p_Notify = true)
+            => OnReady(x => x.SetActiveTab(p_Index, p_Notify));
+
         /// <summary>
         /// Set texts
         /// </summary>
@@ -128,8 +137,9 @@ namespace CP_SDK.XUI
         /// <returns></returns>
         public XUITabControl SetTabs(params (string, IXUIElement)[] p_Tabs)
         {
-            OnReady(x => {
-                for (var l_I = 0; l_I < p_Tabs.Length; ++l_I)
+            OnReady(x =>
+            {
+                for (int l_I = 0; l_I < p_Tabs.Length; ++l_I)
                 {
                     if (p_Tabs[l_I].Item2.RTransform)
                         continue;

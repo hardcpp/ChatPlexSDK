@@ -1,4 +1,5 @@
 ﻿using CP_SDK.XUI;
+using TMPro;
 using UnityEngine;
 
 namespace CP_SDK.UI.Views
@@ -11,26 +12,25 @@ namespace CP_SDK.UI.Views
         /// <summary>
         /// On view creation
         /// </summary>
-        protected override sealed void OnViewCreation()
+        protected override void OnViewCreation()
         {
             Templates.FullRectLayout(
-                Templates.TitleBar("Information"),
-
-                Templates.ScrollableInfos(50,
-                    XUIText.Make($"<b>Welcome to {FlowCoordinators.MainFlowCoordinator.Instance().Title}</b>\nMabe by HardCPP!")
-                        .SetAlign(TMPro.TextAlignmentOptions.CaplineLeft)
-                ),
-
-                Templates.ExpandedButtonsLine(
-                    XUIPrimaryButton.Make("Documentation", OnDocumentationButton),
-                    XUIPrimaryButton.Make("Discord", OnDiscordButton)
-                ),
-                Templates.ExpandedButtonsLine(
-                    XUISecondaryButton.Make("Donate - Patreon", OnDonateButton)
+                    Templates.TitleBar("Information"),
+                    Templates.ScrollableInfos(50,
+                                              XUIText.Make(
+                                                      $"<b>Welcome to {FlowCoordinators.MainFlowCoordinator.Instance().Title}</b>\nMabe by HardCPP!")
+                                                  .SetAlign(TextAlignmentOptions.CaplineLeft)
+                    ),
+                    Templates.ExpandedButtonsLine(
+                        XUIPrimaryButton.Make("Documentation", OnDocumentationButton),
+                        XUIPrimaryButton.Make("Discord",       OnDiscordButton)
+                    ),
+                    Templates.ExpandedButtonsLine(
+                        XUISecondaryButton.Make("Donate - Patreon", OnDonateButton)
+                    )
                 )
-            )
-            .SetBackground(true, null, true)
-            .BuildUI(transform);
+                .SetBackground(true, null, true)
+                .BuildUI(transform);
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -44,6 +44,7 @@ namespace CP_SDK.UI.Views
             ShowMessageModal("URL opened in your web browser.");
             Application.OpenURL("https://github.com/hardcpp/BeatSaberPlus/wiki");
         }
+
         /// <summary>
         /// Go to discord
         /// </summary>

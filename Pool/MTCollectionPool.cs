@@ -10,7 +10,8 @@ namespace CP_SDK.Pool
         /// <summary>
         /// Static collection
         /// </summary>
-        internal static readonly ObjectPool<TCollection> s_Pool = new ObjectPool<TCollection>(() => new TCollection(), actionOnRelease: (x => x.Clear()), defaultCapacity: 100);
+        internal static readonly ObjectPool<TCollection> s_Pool =
+            new ObjectPool<TCollection>(() => new TCollection(), actionOnRelease: x => x.Clear(), defaultCapacity: 100);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -21,6 +22,7 @@ namespace CP_SDK.Pool
         /// <returns></returns>
         public static TCollection Get()
             => s_Pool.Get();
+
         /// <summary>
         /// Release an element
         /// </summary>

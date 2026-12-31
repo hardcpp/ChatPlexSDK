@@ -1,9 +1,8 @@
-﻿using IPA.Loader;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Converters;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 
 namespace CP_SDK.Chat.Models.Twitch
 {
@@ -15,29 +14,10 @@ namespace CP_SDK.Chat.Models.Twitch
     ////////////////////////////////////////////////////////////////////////////
     /// Ban
     ////////////////////////////////////////////////////////////////////////////
-
     [Serializable]
     public class Helix_BanUser_Query : IHelixQuery
     {
-        [Serializable]
-        public class BanQuery
-        {
-            [JsonProperty] 
-            public string user_id { get; set; }
-            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
-            public int? duration { get; set; } = null;
-            [JsonProperty(NullValueHandling=NullValueHandling.Ignore)]
-            public string reason { get; set; } = null;
-
-            public BanQuery(string p_UserID, int? p_Duration = null, string p_Reason = null)
-            {
-                user_id = p_UserID;
-                duration = p_Duration;
-                reason = p_Reason;
-            }
-        }
-
-        [JsonProperty] 
+        [JsonProperty]
         public BanQuery data;
 
         public bool Validate(out string p_Message)
@@ -50,25 +30,46 @@ namespace CP_SDK.Chat.Models.Twitch
             }
 
             if (data.duration.HasValue)
-                data.duration = data.duration.Value < 1 ? 1 : (data.duration.Value > 1209600 ? 1209600 : data.duration.Value);
+                data.duration = data.duration.Value < 1       ? 1 :
+                    data.duration.Value             > 1209600 ? 1209600 : data.duration.Value;
 
             if (data.reason != null && data.reason.Length > 500)
                 data.reason = data.reason.Substring(0, 500);
 
             return true;
         }
+
+        [Serializable]
+        public class BanQuery
+        {
+            public BanQuery(string p_UserID, int? p_Duration = null, string p_Reason = null)
+            {
+                user_id  = p_UserID;
+                duration = p_Duration;
+                reason   = p_Reason;
+            }
+
+            [JsonProperty]
+            public string user_id { get; set; }
+
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public int? duration { get; set; }
+
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public string reason { get; set; }
+        }
     }
 
     [Serializable]
     public class Helix_UnbanUser_Query : IHelixQuery
     {
-        [JsonProperty]
-        public string user_id { get; protected set; }
-
         public Helix_UnbanUser_Query(string p_UserID)
         {
             user_id = p_UserID;
         }
+
+        [JsonProperty]
+        public string user_id { get; protected set; }
 
         public bool Validate(out string p_Message)
         {
@@ -86,14 +87,15 @@ namespace CP_SDK.Chat.Models.Twitch
     ////////////////////////////////////////////////////////////////////////////
     /// Clip
     ////////////////////////////////////////////////////////////////////////////
-
     [Serializable]
     public class Helix_CreateClip_Query : IHelixQuery
     {
-        [JsonProperty] public bool? has_delay { get; protected set; } = false;
-
         public Helix_CreateClip_Query(bool p_HasDelay = false)
-            => has_delay = p_HasDelay;
+        {
+            has_delay = p_HasDelay;
+        }
+
+        [JsonProperty] public bool? has_delay { get; protected set; } = false;
 
         public bool Validate(out string p_Message)
         {
@@ -105,17 +107,19 @@ namespace CP_SDK.Chat.Models.Twitch
     ////////////////////////////////////////////////////////////////////////////
     /// Marker
     ////////////////////////////////////////////////////////////////////////////
-
     [Serializable]
     public class Helix_CreateMarker_Query : IHelixQuery
     {
         [JsonProperty]
         public string user_id = string.Empty;
-        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)] 
-        public string description { get; protected set; } = null;
 
         public Helix_CreateMarker_Query(string p_Description = null)
-            => description = p_Description;
+        {
+            description = p_Description;
+        }
+
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string description { get; protected set; }
 
         public bool Validate(out string p_Message)
         {
@@ -136,23 +140,18 @@ namespace CP_SDK.Chat.Models.Twitch
     ////////////////////////////////////////////////////////////////////////////
     /// Prediction
     ////////////////////////////////////////////////////////////////////////////
-
     [Serializable]
     public class Helix_CreatePrediction_Query : IHelixQuery
     {
-        [Serializable]
-        public class Choice
-        {
-            [JsonProperty]
-            public string title = "";
-        }
-
         [JsonProperty]
         public string broadcaster_id = "";
+
         [JsonProperty]
         public string title = "";
+
         [JsonProperty]
         public List<Choice> outcomes = new List<Choice>();
+
         [JsonProperty]
         public int prediction_window = 60;
 
@@ -162,8 +161,9 @@ namespace CP_SDK.Chat.Models.Twitch
             if (p_Outcomes != null)
             {
                 outcomes = new List<Choice>();
-                Array.ForEach<string>(p_Outcomes, (x) => outcomes.Append(new Choice() { title = x }));
+                Array.ForEach(p_Outcomes, x => outcomes.Append(new Choice { title = x }));
             }
+
             prediction_window = p_PredictionWindow;
         }
 
@@ -185,7 +185,7 @@ namespace CP_SDK.Chat.Models.Twitch
                 return false;
             }
 
-            foreach (var l_Outcome in outcomes)
+            foreach (Choice l_Outcome in outcomes)
             {
                 if (string.IsNullOrEmpty(l_Outcome.title))
                 {
@@ -197,9 +197,16 @@ namespace CP_SDK.Chat.Models.Twitch
                     l_Outcome.title = l_Outcome.title.Substring(0, 25);
             }
 
-            prediction_window = prediction_window < 15 ? 15 : (prediction_window > 1800 ? 1800 : prediction_window);
+            prediction_window = prediction_window < 15 ? 15 : prediction_window > 1800 ? 1800 : prediction_window;
 
             return true;
+        }
+
+        [Serializable]
+        public class Choice
+        {
+            [JsonProperty]
+            public string title = "";
         }
     }
 
@@ -208,19 +215,22 @@ namespace CP_SDK.Chat.Models.Twitch
     {
         [JsonProperty]
         public string broadcaster_id = string.Empty;
+
         [JsonProperty]
         public string id = string.Empty;
+
         [JsonProperty]
         [JsonConverter(typeof(StringEnumConverter))]
         public EHelix_PredictionStatus status = EHelix_PredictionStatus.RESOLVED;
-        [JsonProperty(NullValueHandling=NullValueHandling.Ignore)]
-        public string winning_outcome_id = null;
-        
+
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public string winning_outcome_id;
+
         public Helix_EndPrediction_Query(string p_ID, EHelix_PredictionStatus p_Status, string p_Winner = null)
         {
-            id                  = p_ID;
-            status              = p_Status;
-            winning_outcome_id  = p_Winner;
+            id                 = p_ID;
+            status             = p_Status;
+            winning_outcome_id = p_Winner;
         }
 
         public bool Validate(out string p_Message)
@@ -232,7 +242,8 @@ namespace CP_SDK.Chat.Models.Twitch
                 return false;
             }
 
-            if (status != EHelix_PredictionStatus.RESOLVED && status != EHelix_PredictionStatus.CANCELED && status != EHelix_PredictionStatus.LOCKED)
+            if (status != EHelix_PredictionStatus.RESOLVED && status != EHelix_PredictionStatus.CANCELED &&
+                status != EHelix_PredictionStatus.LOCKED)
             {
                 p_Message = "Status need to be either RESOLVED or CANCELED or LOCKED.";
                 return false;
@@ -245,33 +256,32 @@ namespace CP_SDK.Chat.Models.Twitch
     ////////////////////////////////////////////////////////////////////////////
     /// Poll
     ////////////////////////////////////////////////////////////////////////////
-
     [Serializable]
     public class Helix_CreatePoll_Query : IHelixQuery
     {
-        [Serializable]
-        public class Choice
-        {
-            [JsonProperty]
-            public string title = "";
-        }
-
         [JsonProperty]
         public string broadcaster_id = "";
+
         [JsonProperty]
         public string title = "";
+
         [JsonProperty]
         public List<Choice> choices = new List<Choice>();
+
         [JsonProperty]
         public int duration = 15;
+
         [JsonProperty]
-        public bool bits_voting_enabled = false;
+        public bool bits_voting_enabled;
+
         [JsonProperty]
-        public int bits_per_vote = 0;
+        public int bits_per_vote;
+
         [JsonProperty]
-        public bool channel_points_voting_enabled = false;
+        public bool channel_points_voting_enabled;
+
         [JsonProperty]
-        public int channel_points_per_vote = 0;
+        public int channel_points_per_vote;
 
         public bool Validate(out string p_Message)
         {
@@ -291,7 +301,7 @@ namespace CP_SDK.Chat.Models.Twitch
                 return false;
             }
 
-            foreach (var l_Choice in choices)
+            foreach (Choice l_Choice in choices)
             {
                 if (string.IsNullOrEmpty(l_Choice.title) || l_Choice.title.Length > 25)
                 {
@@ -303,11 +313,19 @@ namespace CP_SDK.Chat.Models.Twitch
                     l_Choice.title = l_Choice.title.Substring(0, 25);
             }
 
-            duration = duration < 15 ? 15 : (duration > 1800 ? 1800 : duration);
-            bits_per_vote = bits_per_vote < 0 ? 0 : (bits_per_vote > 10000 ? 10000 : bits_per_vote);
-            channel_points_per_vote = channel_points_per_vote < 0 ? 0 : (channel_points_per_vote > 10000 ? 10000 : channel_points_per_vote);
+            duration      = duration      < 15 ? 15 : duration     > 1800  ? 1800 : duration;
+            bits_per_vote = bits_per_vote < 0  ? 0 : bits_per_vote > 10000 ? 10000 : bits_per_vote;
+            channel_points_per_vote = channel_points_per_vote < 0     ? 0 :
+                channel_points_per_vote                       > 10000 ? 10000 : channel_points_per_vote;
 
             return true;
+        }
+
+        [Serializable]
+        public class Choice
+        {
+            [JsonProperty]
+            public string title = "";
         }
     }
 
@@ -316,8 +334,10 @@ namespace CP_SDK.Chat.Models.Twitch
     {
         [JsonProperty]
         public string broadcaster_id = string.Empty;
+
         [JsonProperty]
         public string id = string.Empty;
+
         [JsonProperty]
         [JsonConverter(typeof(StringEnumConverter))]
         public EHelix_PollStatus status = EHelix_PollStatus.TERMINATED;
@@ -427,6 +447,4 @@ namespace CP_SDK.Chat.Models.Twitch
         [JsonProperty] public string cooldown_expires_at;
     }
     */
-
-
 }

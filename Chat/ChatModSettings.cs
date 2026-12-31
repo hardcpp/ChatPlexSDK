@@ -1,13 +1,14 @@
-﻿using Newtonsoft.Json;
-using System;
+﻿using System;
 using System.IO;
+using CP_SDK.Config;
+using Newtonsoft.Json;
 
 namespace CP_SDK.Chat
 {
     /// <summary>
     /// Chat Settings config
     /// </summary>
-    public class ChatModSettings : Config.JsonConfig<ChatModSettings>
+    public class ChatModSettings : JsonConfig<ChatModSettings>
     {
         internal class _Emotes
         {
@@ -19,7 +20,7 @@ namespace CP_SDK.Chat
         }
 
         [JsonProperty] internal bool LaunchWebAppOnStartup = true;
-        [JsonProperty] internal int WebAppPort = 8339;
+        [JsonProperty] internal int  WebAppPort            = 8339;
 
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         internal _Emotes Emotes = new _Emotes();
@@ -27,11 +28,11 @@ namespace CP_SDK.Chat
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        [JsonIgnore] public bool Emotes_ParseBTTVEmotes         => Emotes.ParseBTTVEmotes;
-        [JsonIgnore] public bool Emotes_ParseFFZEmotes          => Emotes.ParseFFZEmotes;
-        [JsonIgnore] public bool Emotes_Parse7TVEmotes          => Emotes.Parse7TVEmotes;
-        [JsonIgnore] public bool Emotes_ParseEmojis             => Emotes.ParseEmojis;
-        [JsonIgnore] public bool Emotes_ParseTemporaryChannels  => Emotes.ParseTemporaryChannels;
+        [JsonIgnore] public bool Emotes_ParseBTTVEmotes        => Emotes.ParseBTTVEmotes;
+        [JsonIgnore] public bool Emotes_ParseFFZEmotes         => Emotes.ParseFFZEmotes;
+        [JsonIgnore] public bool Emotes_Parse7TVEmotes         => Emotes.Parse7TVEmotes;
+        [JsonIgnore] public bool Emotes_ParseEmojis            => Emotes.ParseEmojis;
+        [JsonIgnore] public bool Emotes_ParseTemporaryChannels => Emotes.ParseTemporaryChannels;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -42,11 +43,13 @@ namespace CP_SDK.Chat
         /// <returns></returns>
         public override string GetRelativePath()
             => "ChatModSettings";
+
         /// <summary>
         /// Get full config path
         /// </summary>
         /// <returns></returns>
         public override string GetFullPath()
-            => Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ".ChatPlex", $"{GetRelativePath()}.json"));
+            => Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                                         ".ChatPlex", $"{GetRelativePath()}.json"));
     }
 }

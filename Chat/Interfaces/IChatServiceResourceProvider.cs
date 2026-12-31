@@ -24,7 +24,10 @@ namespace CP_SDK.Chat.Interfaces
         /// </summary>
         /// <param name="p_Channel">Channel instance</param>
         /// <param name="p_OnChannelResourceDataCached">Callback</param>
-        void TryRequestChannelResources(IChatChannel p_Channel, Action<Dictionary<string, IChatResourceData>> p_OnChannelResourceDataCached);
+        void TryRequestChannelResources(
+            IChatChannel                                  p_Channel,
+            Action<Dictionary<string, IChatResourceData>> p_OnChannelResourceDataCached);
+
         /// <summary>
         /// Release channel
         /// </summary>
@@ -42,6 +45,7 @@ namespace CP_SDK.Chat.Interfaces
         /// <param name="p_PaintedName">Output painted name</param>
         /// <returns></returns>
         bool TryGetUserDisplayName(string p_UserID, string p_Default, out string p_PaintedName);
+
         /// <summary>
         /// Get third party emote
         /// </summary>

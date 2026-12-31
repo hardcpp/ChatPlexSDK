@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json.Linq;
+﻿using CP_SDK.Pool;
+using Newtonsoft.Json.Linq;
 
 namespace CP_SDK.OBS.Models
 {
@@ -7,17 +8,18 @@ namespace CP_SDK.OBS.Models
     /// </summary>
     public class SceneItemFilter
     {
-        private static Pool.MTObjectPool<SceneItemFilter> s_Pool = new Pool.MTObjectPool<SceneItemFilter>(createFunc: () => new SceneItemFilter(), defaultCapacity: 400);
+        private static readonly MTObjectPool<SceneItemFilter> s_Pool =
+            new MTObjectPool<SceneItemFilter>(() => new SceneItemFilter(), defaultCapacity: 400);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public SceneItem OwnerSceneItem { get; internal set; } = null;
+        public SceneItem OwnerSceneItem { get; internal set; }
 
-        public bool     filterEnabled   { get; internal set; }
-        public int      filterIndex     { get; internal set; }
-        public string   filterKind      { get; internal set; }
-        public string   filterName      { get; internal set; }
+        public bool   filterEnabled { get; internal set; }
+        public int    filterIndex   { get; internal set; }
+        public string filterKind    { get; internal set; }
+        public string filterName    { get; internal set; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -30,19 +32,17 @@ namespace CP_SDK.OBS.Models
         /// <returns></returns>
         internal static SceneItemFilter FromJObject(SceneItem ownerSceneItem, JObject jobject)
         {
-            var l_Source = s_Pool.Get();
+            SceneItemFilter l_Source = s_Pool.Get();
             l_Source.Deserialize(ownerSceneItem, jobject);
 
             return l_Source;
         }
+
         /// <summary>
         /// Release scene item filter instance
         /// </summary>
         /// <param name="source"></param>
-        internal static void Release(SceneItemFilter source)
-        {
-            s_Pool.Release(source);
-        }
+        internal static void Release(SceneItemFilter source) => s_Pool.Release(source);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -56,10 +56,10 @@ namespace CP_SDK.OBS.Models
         {
             OwnerSceneItem = ownerSceneItem;
 
-            filterEnabled   = jobject["filterEnabled"]?.Value<bool>() ?? false;
-            filterIndex     = jobject["filterIndex"]?.Value<int>() ?? 0;
-            filterKind      = jobject["filterKind"]?.Value<string>() ?? string.Empty;
-            filterName      = jobject["filterName"]?.Value<string>() ?? string.Empty;
+            filterEnabled = jobject["filterEnabled"]?.Value<bool>() ?? false;
+            filterIndex   = jobject["filterIndex"]?.Value<int>()    ?? 0;
+            filterKind    = jobject["filterKind"]?.Value<string>()  ?? string.Empty;
+            filterName    = jobject["filterName"]?.Value<string>()  ?? string.Empty;
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -74,6 +74,7 @@ namespace CP_SDK.OBS.Models
             filterEnabled = enabled;
             Service.SetSceneItemFilterEnabled(OwnerSceneItem.OwnerScene, OwnerSceneItem, this, enabled);
         }
+
         /// <summary>
         /// Toggle this source item filter enabled state
         /// </summary>

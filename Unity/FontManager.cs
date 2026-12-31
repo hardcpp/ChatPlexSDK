@@ -1,13 +1,16 @@
-﻿using CP_SDK.Unity.OpenType;
-using Microsoft.Win32;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using CP_SDK.Network;
+using CP_SDK.Unity.OpenType;
+using Microsoft.Win32;
 using TMPro;
 using UnityEngine;
+using UnityEngine.TextCore;
+using Time = CP_SDK.Misc.Time;
 
 namespace CP_SDK.Unity
 {
@@ -18,8 +21,8 @@ namespace CP_SDK.Unity
     {
         private class FontInfo
         {
-            internal string       Path;
-            internal OpenTypeFont Info;
+            internal readonly string       Path;
+            internal readonly OpenTypeFont Info;
 
             internal FontInfo(string p_Path, OpenTypeFont p_OpenTypeFont)
             {
@@ -31,26 +34,33 @@ namespace CP_SDK.Unity
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private static object                               m_LockObject                = new object();
-        private static string[]                             m_OSPaths                   = Font.GetPathsToOSFonts();
-        private static Dictionary<string, List<FontInfo>>   m_FontsInfoByFamily         = new Dictionary<string, List<FontInfo>>();
-        private static Dictionary<string, FontInfo>         m_FontsInfoByFullName       = new Dictionary<string, FontInfo>();
-        private static Dictionary<string, Font>             m_FontsByFullName           = new Dictionary<string, Font>();
-        private static Dictionary<string, Font>             m_FontsByPath               = new Dictionary<string, Font>();
-        private static Dictionary<FontInfo, TMP_FontAsset>  m_TMPFontAssetsByFontInfoA  = new Dictionary<FontInfo, TMP_FontAsset>();
-        private static Dictionary<FontInfo, TMP_FontAsset>  m_TMPFontAssetsByFontInfoB  = new Dictionary<FontInfo, TMP_FontAsset>();
+        private static readonly object   m_LockObject = new object();
+        private static          string[] m_OSPaths    = Font.GetPathsToOSFonts();
+
+        private static readonly Dictionary<string, List<FontInfo>> m_FontsInfoByFamily =
+            new Dictionary<string, List<FontInfo>>();
+
+        private static readonly Dictionary<string, FontInfo> m_FontsInfoByFullName = new Dictionary<string, FontInfo>();
+        private static readonly Dictionary<string, Font>     m_FontsByFullName     = new Dictionary<string, Font>();
+        private static readonly Dictionary<string, Font>     m_FontsByPath         = new Dictionary<string, Font>();
+
+        private static readonly Dictionary<FontInfo, TMP_FontAsset> m_TMPFontAssetsByFontInfoA =
+            new Dictionary<FontInfo, TMP_FontAsset>();
+
+        private static readonly Dictionary<FontInfo, TMP_FontAsset> m_TMPFontAssetsByFontInfoB =
+            new Dictionary<FontInfo, TMP_FontAsset>();
 
         private static Func<TMP_FontAsset, TMP_FontAsset> m_TMPFontAssetSetup;
-        private static TMP_FontAsset m_MainFont = null;
-        private static TMP_FontAsset m_ChatFont = null;
+        private static TMP_FontAsset                      m_MainFont;
+        private static TMP_FontAsset                      m_ChatFont;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public static Task      SystemFontLoadTask  { get; private set; }
-        public static bool      IsInitialized       { get; private set; } = false;
-        public static string    MainFontName        => "Segoe UI";
-        public static string    ChatFontName        => "Segoe UI";
+        public static Task   SystemFontLoadTask { get; private set; }
+        public static bool   IsInitialized      { get; private set; }
+        public static string MainFontName       => "Segoe UI";
+        public static string ChatFontName       => "Segoe UI";
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -61,8 +71,9 @@ namespace CP_SDK.Unity
         /// <param name="p_TMPFontAssetSetup">Font setup function</param>
         internal static void Setup(Func<TMP_FontAsset, TMP_FontAsset> p_TMPFontAssetSetup)
             => m_TMPFontAssetSetup = p_TMPFontAssetSetup;
+
         /// <summary>
-        /// Asynchronously loads all of the installed system fonts into <see cref="FontManager"/>.
+        /// Asynchronously loads all of the installed system fonts into <see cref="FontManager" />.
         /// </summary>
         /// <returns>a task representing the async operation</returns>
         internal static Task Init()
@@ -73,15 +84,16 @@ namespace CP_SDK.Unity
             if (SystemFontLoadTask != null)
                 return SystemFontLoadTask;
 
-            var l_BaseTask = Task.Factory.StartNew(LoadSystemFonts).Unwrap();
+            Task l_BaseTask = Task.Factory.StartNew(LoadSystemFonts).Unwrap();
 
             SystemFontLoadTask = l_BaseTask.ContinueWith(t =>
-                {
-                    ChatPlexSDK.Logger.Debug("Font loading complete");
-                    IsInitialized = true;
-                    return Task.CompletedTask;
-                },
-                TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.OnlyOnRanToCompletion
+                                                         {
+                                                             ChatPlexSDK.Logger.Debug("Font loading complete");
+                                                             IsInitialized = true;
+                                                             return Task.CompletedTask;
+                                                         },
+                                                         TaskContinuationOptions.ExecuteSynchronously |
+                                                         TaskContinuationOptions.OnlyOnRanToCompletion
             ).Unwrap();
 
             l_BaseTask.ContinueWith(
@@ -90,6 +102,7 @@ namespace CP_SDK.Unity
             );
             return SystemFontLoadTask;
         }
+
         /// <summary>
         /// Apply platform fixes if any
         /// </summary>
@@ -122,30 +135,32 @@ namespace CP_SDK.Unity
 
             if (!IsInitialized)
             {
-                var l_Task = Init();
+                Task l_Task = Init();
                 if (!l_Task.IsCompleted)
                     l_Task.Wait();
             }
 
-            TryGetTMPFontAssetByFamily(MainFontName, out var l_MainFontOG);
+            TryGetTMPFontAssetByFamily(MainFontName, out TMP_FontAsset l_MainFontOG);
             if (l_MainFontOG)
             {
-                m_MainFont = TMProProxy.CreateFontAsset(l_MainFontOG.sourceFontFile);
-                m_MainFont.name                     = l_MainFontOG.name + " Clone" + Misc.Time.UnixTimeNowMS().ToString();
-                m_MainFont.hashCode                 = TMProProxy.GetSimpleHashCode(m_MainFont.name);
-                m_MainFont.fallbackFontAssetTable   = l_MainFontOG.fallbackFontAssetTable;
+                m_MainFont                        = TMProProxy.CreateFontAsset(l_MainFontOG.sourceFontFile);
+                m_MainFont.name                   = l_MainFontOG.name + " Clone" + Time.UnixTimeNowMS();
+                m_MainFont.hashCode               = TMProProxy.GetSimpleHashCode(m_MainFont.name);
+                m_MainFont.fallbackFontAssetTable = l_MainFontOG.fallbackFontAssetTable;
 
                 if (m_TMPFontAssetSetup != null)
                     m_MainFont = m_TMPFontAssetSetup(m_MainFont);
 
-                m_MainFont.normalStyle          =  0.5f;
-                m_MainFont.normalSpacingOffset  = -1.0f;
-                m_MainFont.boldStyle            =  2.0f;
-                m_MainFont.boldSpacing          =  2.0f;
-                m_MainFont.italicStyle          = 15;
+                m_MainFont.normalStyle         = 0.5f;
+                m_MainFont.normalSpacingOffset = -1.0f;
+                m_MainFont.boldStyle           = 2.0f;
+                m_MainFont.boldSpacing         = 2.0f;
+                m_MainFont.italicStyle         = 15;
             }
+
             return m_MainFont;
         }
+
         /// <summary>
         /// Get chat font
         /// </summary>
@@ -157,7 +172,7 @@ namespace CP_SDK.Unity
 
             if (!IsInitialized)
             {
-                var l_Task = Init();
+                Task l_Task = Init();
                 if (!l_Task.IsCompleted)
                     l_Task.Wait();
             }
@@ -175,17 +190,25 @@ namespace CP_SDK.Unity
         ////////////////////////////////////////////////////////////////////////////
 
         /// <summary>
-        /// Attempts to get a <see cref="TMP_FontAsset"/> with the given family name, and optionally subfamily.
+        /// Attempts to get a <see cref="TMP_FontAsset" /> with the given family name, and optionally subfamily.
         /// </summary>
         /// <param name="p_Family">the name of the font family to look for</param>
         /// <param name="p_Font">the font with that family name, if any</param>
         /// <param name="p_SubFamily">the font subfamily name</param>
-        /// <param name="p_FallbackIfNoSubfamily">whether or not to fallback to the first font with the given family name if the given subfamily name was not found</param>
+        /// <param name="p_FallbackIfNoSubfamily">
+        /// whether or not to fallback to the first font with the given family name if the
+        /// given subfamily name was not found
+        /// </param>
         /// <param name="p_SetupOsFallbacks">whether or not to set up the fallbacks specified by the OS</param>
-        /// <returns><see langword="true"/> if the font was found, <see langword="false"/> otherwise</returns>
-        public static bool TryGetTMPFontAssetByFamily(string p_Family, out TMP_FontAsset p_Font, string p_SubFamily = null, bool p_FallbackIfNoSubfamily = false, bool p_SetupOsFallbacks = true)
+        /// <returns><see langword="true" /> if the font was found, <see langword="false" /> otherwise</returns>
+        public static bool TryGetTMPFontAssetByFamily(
+            string            p_Family,
+            out TMP_FontAsset p_Font,
+            string            p_SubFamily             = null,
+            bool              p_FallbackIfNoSubfamily = false,
+            bool              p_SetupOsFallbacks      = true)
         {
-            if (!TryGetFontInfoByFamily(p_Family, out var info, p_SubFamily, p_FallbackIfNoSubfamily))
+            if (!TryGetFontInfoByFamily(p_Family, out FontInfo info, p_SubFamily, p_FallbackIfNoSubfamily))
             {
                 p_Font = null;
                 return false;
@@ -194,16 +217,20 @@ namespace CP_SDK.Unity
             p_Font = GetTMPFontAssetFromCacheOrLoad(info, p_SetupOsFallbacks);
             return true;
         }
+
         /// <summary>
-        /// Attempts to get a <see cref="TMP_FontAsset"/> by its font's full name.
+        /// Attempts to get a <see cref="TMP_FontAsset" /> by its font's full name.
         /// </summary>
         /// <param name="p_FullName">the full name of the font to look for</param>
-        /// <param name="p_Font">the font identified by <paramref name="fullName"/>, if any</param>
+        /// <param name="p_Font">the font identified by <paramref name="fullName" />, if any</param>
         /// <param name="p_SetupOsFallbacks">whether or not to set up the fallbacks specified by the OS</param>
-        /// <returns><see langword="true"/> if the font was found, <see langword="false"/> otherwise</returns>
-        public static bool TryGetTMPFontAssetByFullName(string p_FullName, out TMP_FontAsset p_Font, bool p_SetupOsFallbacks = true)
+        /// <returns><see langword="true" /> if the font was found, <see langword="false" /> otherwise</returns>
+        public static bool TryGetTMPFontAssetByFullName(
+            string            p_FullName,
+            out TMP_FontAsset p_Font,
+            bool              p_SetupOsFallbacks = true)
         {
-            if (!TryGetFontInfoByFullName(p_FullName, out var p_FontInfo))
+            if (!TryGetFontInfoByFullName(p_FullName, out FontInfo p_FontInfo))
             {
                 p_Font = null;
                 return false;
@@ -226,7 +253,7 @@ namespace CP_SDK.Unity
 
             ThrowIfNotInitialized();
 
-            var l_Result = AddFontFileToCache(p_Path);
+            FontInfo l_Result = AddFontFileToCache(p_Path);
             if (l_Result == null)
                 return false;
 
@@ -269,33 +296,36 @@ namespace CP_SDK.Unity
         /// <returns></returns>
         private static FontInfo AddFontFileToCache(string p_Path)
         {
-            var l_FileStream    = new FileStream(p_Path, FileMode.Open, FileAccess.Read);
-            var l_Reader        = OpenTypeReader.For(l_FileStream);
+            var            l_FileStream = new FileStream(p_Path, FileMode.Open, FileAccess.Read);
+            OpenTypeReader l_Reader     = OpenTypeReader.For(l_FileStream);
 
             if (l_Reader is OpenTypeCollectionReader l_CollectionReader)
             {
-                var l_Collection    = new OpenTypeCollection(l_CollectionReader, p_LazyLoad: false);
-                var l_Fonts         = l_Collection.GetFonts();
-                var l_Result        = null as FontInfo;
+                var            l_Collection = new OpenTypeCollection(l_CollectionReader, false);
+                OpenTypeFont[] l_Fonts      = l_Collection.GetFonts();
+                var            l_Result     = null as FontInfo;
 
-                for (var l_I = 0; l_I < l_Fonts.Length; ++l_I)
+                for (int l_I = 0; l_I < l_Fonts.Length; ++l_I)
                 {
-                    var l_Added = AddOpenTypeFontToCache(l_Fonts[l_I], p_Path);
+                    FontInfo l_Added = AddOpenTypeFontToCache(l_Fonts[l_I], p_Path);
                     if (l_I == 0)
                         l_Result = l_Added;
                 }
 
                 return l_Result;
             }
-            else if (l_Reader is OpenTypeFontReader l_FontReader)
+
+            if (l_Reader is OpenTypeFontReader l_FontReader)
             {
-                var l_Font = new OpenTypeFont(l_FontReader, p_LazyLoad: false);
+                var l_Font = new OpenTypeFont(l_FontReader, false);
                 return AddOpenTypeFontToCache(l_Font, p_Path);
             }
 
-            ChatPlexSDK.Logger.Warning($"[CP_SDK.Unity][FontManager.AddFontFileToCache] Font file '{p_Path}' is not an OpenType file");
+            ChatPlexSDK.Logger.Warning(
+                $"[CP_SDK.Unity][FontManager.AddFontFileToCache] Font file '{p_Path}' is not an OpenType file");
             return null;
         }
+
         /// <summary>
         /// Add an open type font to the cache
         /// </summary>
@@ -307,8 +337,8 @@ namespace CP_SDK.Unity
             var l_FontInfo = new FontInfo(p_FontPath, p_OpenTypeFont);
             lock (m_LockObject)
             {
-                if (!m_FontsInfoByFamily.TryGetValue(p_OpenTypeFont.Family, out var l_FamilyFontsInfoList))
-                    m_FontsInfoByFamily.Add(p_OpenTypeFont.Family, new List<FontInfo>() { l_FontInfo });
+                if (!m_FontsInfoByFamily.TryGetValue(p_OpenTypeFont.Family, out List<FontInfo> l_FamilyFontsInfoList))
+                    m_FontsInfoByFamily.Add(p_OpenTypeFont.Family, new List<FontInfo> { l_FontInfo });
                 else
                     l_FamilyFontsInfoList.Add(l_FontInfo);
 
@@ -330,7 +360,11 @@ namespace CP_SDK.Unity
         /// <param name="p_SubFamily">Sub family name</param>
         /// <param name="p_FallbackIfNoSubfamily">Use fallback if no subfamily</param>
         /// <returns></returns>
-        private static bool TryGetFontInfoByFamily(string p_Family, out FontInfo p_FontInfo, string p_SubFamily = null, bool p_FallbackIfNoSubfamily = false)
+        private static bool TryGetFontInfoByFamily(
+            string       p_Family,
+            out FontInfo p_FontInfo,
+            string       p_SubFamily             = null,
+            bool         p_FallbackIfNoSubfamily = false)
         {
             ThrowIfNotInitialized();
 
@@ -344,10 +378,10 @@ namespace CP_SDK.Unity
 
             lock (m_FontsInfoByFamily)
             {
-                if (!m_FontsInfoByFamily.TryGetValue(p_Family, out var l_FamilyFonts))
+                if (!m_FontsInfoByFamily.TryGetValue(p_Family, out List<FontInfo> l_FamilyFonts))
                     return false;
 
-                for (var l_I = 0; l_I < l_FamilyFonts.Count; ++l_I)
+                for (int l_I = 0; l_I < l_FamilyFonts.Count; ++l_I)
                 {
                     if (l_FamilyFonts[l_I].Info.Subfamily != p_SubFamily)
                         continue;
@@ -363,6 +397,7 @@ namespace CP_SDK.Unity
                 return true;
             }
         }
+
         /// <summary>
         /// Get font info by full name
         /// </summary>
@@ -411,6 +446,7 @@ namespace CP_SDK.Unity
 
             return l_Font;
         }
+
         /// <summary>
         /// Get a TMP_FontAsset from cache or load it
         /// </summary>
@@ -419,24 +455,25 @@ namespace CP_SDK.Unity
         /// <returns></returns>
         private static TMP_FontAsset GetTMPFontAssetFromCacheOrLoad(FontInfo p_FontInfo, bool p_SetupOsFallbacks)
         {
-            var l_Target = p_SetupOsFallbacks ? m_TMPFontAssetsByFontInfoA : m_TMPFontAssetsByFontInfoB;
+            Dictionary<FontInfo, TMP_FontAsset> l_Target =
+                p_SetupOsFallbacks ? m_TMPFontAssetsByFontInfoA : m_TMPFontAssetsByFontInfoB;
             lock (m_LockObject)
             {
-                if (l_Target.TryGetValue(p_FontInfo, out var l_TMPFontAsset))
+                if (l_Target.TryGetValue(p_FontInfo, out TMP_FontAsset l_TMPFontAsset))
                     return l_TMPFontAsset;
             }
 
-            var l_Font              = GetFontFromCacheOrLoad(p_FontInfo);
-            var l_NewTMPFontAsset   = TMProProxy.CreateFontAsset(l_Font);
-            l_NewTMPFontAsset.name      = "[CP_SDK]" + (p_FontInfo.Info.FullName ?? l_Font.name);
-            l_NewTMPFontAsset.hashCode  = TMProProxy.GetSimpleHashCode(l_Font.name);
+            Font          l_Font            = GetFontFromCacheOrLoad(p_FontInfo);
+            TMP_FontAsset l_NewTMPFontAsset = TMProProxy.CreateFontAsset(l_Font);
+            l_NewTMPFontAsset.name     = "[CP_SDK]" + (p_FontInfo.Info.FullName ?? l_Font.name);
+            l_NewTMPFontAsset.hashCode = TMProProxy.GetSimpleHashCode(l_Font.name);
 
             if (p_SetupOsFallbacks)
             {
-                var l_Fallbacks = GetOSFontFallbackFullNameList(p_FontInfo.Info.FullName);
-                for (var l_I = 0; l_I < l_Fallbacks.Count; ++l_I)
+                List<string> l_Fallbacks = GetOSFontFallbackFullNameList(p_FontInfo.Info.FullName);
+                for (int l_I = 0; l_I < l_Fallbacks.Count; ++l_I)
                 {
-                    if (!TryGetTMPFontAssetByFullName(l_Fallbacks[l_I], out var l_FallbackFont, false))
+                    if (!TryGetTMPFontAssetByFullName(l_Fallbacks[l_I], out TMP_FontAsset l_FallbackFont, false))
                         continue;
 
                     if (l_NewTMPFontAsset.fallbackFontAssetTable == null)
@@ -445,8 +482,8 @@ namespace CP_SDK.Unity
                     if (l_NewTMPFontAsset.fallbackFontAssetTable.Contains(l_FallbackFont))
                         continue;
 
-                    var l_FaceInfo = l_FallbackFont.faceInfo;
-                    l_FaceInfo.scale = 0.85f;
+                    FaceInfo l_FaceInfo = l_FallbackFont.faceInfo;
+                    l_FaceInfo.scale        = 0.85f;
                     l_FallbackFont.faceInfo = l_FaceInfo;
 
                     if (m_TMPFontAssetSetup != null)
@@ -477,38 +514,37 @@ namespace CP_SDK.Unity
         /// <param name="fontName">the full name of the font to look up the fallbacks for</param>
         private static List<string> GetOSFontFallbackFullNameList(string fontName)
         {
-            var fallbackFontsFilename = new List<string>();
-            string[] fallbacksRaw = null; 
-            
+            var      fallbackFontsFilename = new List<string>();
+            string[] fallbacksRaw          = null;
+
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || IsWineEnvVarsPresent())
             {
                 if (fontName == "Segoe UI")
                 {
-                    fallbacksRaw = new string[]
-                    {
-                        "SEGUISYM.TTF,Segoe UI Symbol"
-                    };
+                    fallbacksRaw = new[] { "SEGUISYM.TTF,Segoe UI Symbol" };
                 }
             }
             else
-            { 
-                var systemLinkKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontLink\SystemLink");
+            {
+                RegistryKey systemLinkKey =
+                    Registry.LocalMachine.OpenSubKey(
+                        @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontLink\SystemLink");
                 if (systemLinkKey == null)
                     return fallbackFontsFilename;
 
-                var systemLinkValue = systemLinkKey.GetValue(fontName);
+                object systemLinkValue = systemLinkKey.GetValue(fontName);
                 if (!(systemLinkValue is string[]))
                     return fallbackFontsFilename;
-                
+
                 fallbacksRaw = systemLinkValue as string[];
             }
-            
+
             if (fallbacksRaw == null)
                 return fallbackFontsFilename;
 
-            for (var i = 0; i < fallbacksRaw.Length; ++i)
+            for (int i = 0; i < fallbacksRaw.Length; ++i)
             {
-                var parts = fallbacksRaw[i].Split(',');
+                string[] parts = fallbacksRaw[i].Split(',');
                 if (parts.Length < 1 || fallbackFontsFilename.Contains(parts[1]))
                     continue;
 
@@ -526,7 +562,7 @@ namespace CP_SDK.Unity
             if (!IsInitialized)
                 throw new InvalidOperationException("FontManager not initialized");
         }
-        
+
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
@@ -544,49 +580,51 @@ namespace CP_SDK.Unity
                 return true;
             if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PROTON_LOG")))
                 return true;
-            
+
             return false;
         }
+
         /// <summary>
         /// Try to fix wine fonts
         /// </summary>
         private static void TryFixWineFonts()
         {
-            var targetFolderPath = @"c:\windows\Fonts";
-            
-            if (!m_OSPaths.Any((x) => x.ToLower().Contains("segoeui.ttf")))
+            string targetFolderPath = @"c:\windows\Fonts";
+
+            if (!m_OSPaths.Any(x => x.ToLower().Contains("segoeui.ttf")))
             {
                 ChatPlexSDK.Logger.Warning("Trying to download segoeui.ttf font for Wine");
-                var segoeuisymResponse = Network.WebClientCore.GlobalClient.Donwload(
+                WebResponse segoeuisymResponse = WebClientCore.GlobalClient.Donwload(
                     "https://raw.githubusercontent.com/mrbvrz/segoe-ui-linux/refs/heads/master/font/segoeui.ttf", true);
 
                 if (segoeuisymResponse.IsSuccessStatusCode)
                 {
-                    var targetFilePath =  Path.Combine(targetFolderPath, "segoeui.ttf");
+                    string targetFilePath = Path.Combine(targetFolderPath, "segoeui.ttf");
                     File.WriteAllBytes(targetFilePath, segoeuisymResponse.BodyBytes);
-                    
-                    var newOsPaths = new string[m_OSPaths.Length + 1];
+
+                    string[] newOsPaths = new string[m_OSPaths.Length + 1];
                     Array.Copy(m_OSPaths, newOsPaths, m_OSPaths.Length);
-                    newOsPaths[newOsPaths.Length - 1] =  targetFilePath;
-                    m_OSPaths = newOsPaths;
+                    newOsPaths[newOsPaths.Length - 1] = targetFilePath;
+                    m_OSPaths                         = newOsPaths;
                 }
             }
-            
-            if (!m_OSPaths.Any((x) => x.ToLower().Contains("seguisym.ttf")))
+
+            if (!m_OSPaths.Any(x => x.ToLower().Contains("seguisym.ttf")))
             {
                 ChatPlexSDK.Logger.Warning("Trying to download seguisym.tff font for Wine");
-                var seguisymResponse = Network.WebClientCore.GlobalClient.Donwload(
-                    "https://raw.githubusercontent.com/mrbvrz/segoe-ui-linux/refs/heads/master/font/seguisym.ttf", true);
-                
+                WebResponse seguisymResponse = WebClientCore.GlobalClient.Donwload(
+                    "https://raw.githubusercontent.com/mrbvrz/segoe-ui-linux/refs/heads/master/font/seguisym.ttf",
+                    true);
+
                 if (seguisymResponse.IsSuccessStatusCode)
                 {
-                    var targetFilePath =  Path.Combine(targetFolderPath, "seguisym.ttf");
+                    string targetFilePath = Path.Combine(targetFolderPath, "seguisym.ttf");
                     File.WriteAllBytes(targetFilePath, seguisymResponse.BodyBytes);
-                    
-                    var newOsPaths = new string[m_OSPaths.Length + 1];
+
+                    string[] newOsPaths = new string[m_OSPaths.Length + 1];
                     Array.Copy(m_OSPaths, newOsPaths, m_OSPaths.Length);
-                    newOsPaths[newOsPaths.Length - 1] =  targetFilePath;
-                    m_OSPaths = newOsPaths;
+                    newOsPaths[newOsPaths.Length - 1] = targetFilePath;
+                    m_OSPaths                         = newOsPaths;
                 }
             }
         }

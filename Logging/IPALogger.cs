@@ -1,5 +1,6 @@
 ﻿#if CP_SDK_IPA
 using System;
+using IPA.Logging;
 
 namespace CP_SDK.Logging
 {
@@ -11,7 +12,7 @@ namespace CP_SDK.Logging
         /// <summary>
         /// IPA logger instance
         /// </summary>
-        private IPA.Logging.Logger m_BaseLogger;
+        private readonly Logger m_BaseLogger;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -20,9 +21,10 @@ namespace CP_SDK.Logging
         /// Constructor
         /// </summary>
         /// <param name="p_BaseLogger">IPA Logger instance</param>
-        public IPALogger(IPA.Logging.Logger p_BaseLogger)
-            : base()
-            => m_BaseLogger = p_BaseLogger;
+        public IPALogger(Logger p_BaseLogger)
+        {
+            m_BaseLogger = p_BaseLogger;
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -36,12 +38,13 @@ namespace CP_SDK.Logging
         {
             switch (p_Type)
             {
-                case ELogType.Error:    m_BaseLogger.Error(p_Data);   break;
-                case ELogType.Warning:  m_BaseLogger.Warn(p_Data);    break;
-                case ELogType.Info:     m_BaseLogger.Info(p_Data);    break;
-                case ELogType.Debug:    m_BaseLogger.Debug(p_Data);   break;
+                case ELogType.Error:   m_BaseLogger.Error(p_Data); break;
+                case ELogType.Warning: m_BaseLogger.Warn(p_Data); break;
+                case ELogType.Info:    m_BaseLogger.Info(p_Data); break;
+                case ELogType.Debug:   m_BaseLogger.Debug(p_Data); break;
             }
         }
+
         /// <summary>
         /// Log implementation
         /// </summary>
@@ -51,10 +54,10 @@ namespace CP_SDK.Logging
         {
             switch (p_Type)
             {
-                case ELogType.Error:    m_BaseLogger.Error(p_Data);   break;
-                case ELogType.Warning:  m_BaseLogger.Warn(p_Data);    break;
-                case ELogType.Info:     m_BaseLogger.Info(p_Data);    break;
-                case ELogType.Debug:    m_BaseLogger.Debug(p_Data);   break;
+                case ELogType.Error:   m_BaseLogger.Error(p_Data); break;
+                case ELogType.Warning: m_BaseLogger.Warn(p_Data); break;
+                case ELogType.Info:    m_BaseLogger.Info(p_Data); break;
+                case ELogType.Debug:   m_BaseLogger.Debug(p_Data); break;
             }
         }
     }

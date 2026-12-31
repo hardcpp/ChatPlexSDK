@@ -1,9 +1,12 @@
-﻿using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using CP_SDK.Config.JsonConverters;
+using CP_SDK.Misc;
+using CP_SDK.Unity;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace CP_SDK.Config
 {
@@ -16,22 +19,24 @@ namespace CP_SDK.Config
         /// <summary>
         /// Singleton
         /// </summary>
-        private static T m_Instance = null;
+        private static T m_Instance;
+
         /// <summary>
         /// Json converters
         /// </summary>
-        protected List<JsonConverter> m_JsonConverters = new List<JsonConverter>()
+        protected List<JsonConverter> m_JsonConverters = new List<JsonConverter>
         {
-            new JsonConverters.Color32Converter(),
-            new JsonConverters.ColorConverter(),
-            new JsonConverters.QuaternionConverter(),
-            new JsonConverters.Vector2Converter(),
-            new JsonConverters.Vector3Converter(),
+            new Color32Converter(),
+            new ColorConverter(),
+            new QuaternionConverter(),
+            new Vector2Converter(),
+            new Vector3Converter()
         };
+
         /// <summary>
         /// Raw loaded JSON
         /// </summary>
-        protected JObject m_RawLoaded = null;
+        protected JObject m_RawLoaded;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -63,6 +68,7 @@ namespace CP_SDK.Config
         {
             ;
         }
+
         /// <summary>
         /// Reset config to default
         /// </summary>
@@ -70,23 +76,24 @@ namespace CP_SDK.Config
         {
             try
             {
-                var l_Default           = new T();
-                var l_Params            = new JsonSerializerSettings();
+                var l_Default = new T();
+                var l_Params  = new JsonSerializerSettings();
                 m_JsonConverters.ForEach(x => l_Params.Converters.Add(x));
-                l_Params.DefaultValueHandling   = DefaultValueHandling.Include;
-                l_Params.NullValueHandling      = NullValueHandling.Ignore;
+                l_Params.DefaultValueHandling = DefaultValueHandling.Include;
+                l_Params.NullValueHandling    = NullValueHandling.Ignore;
 
-                var l_DefaultSerialized = JsonConvert.SerializeObject(l_Default, l_Params);
+                string l_DefaultSerialized = JsonConvert.SerializeObject(l_Default, l_Params);
                 JsonConvert.PopulateObject(l_DefaultSerialized, m_Instance, l_Params);
 
                 Save();
             }
-            catch (System.Exception l_Exception)
+            catch (Exception l_Exception)
             {
                 ChatPlexSDK.Logger.Error($"[CP_SDK.Config][Reset<{typeof(T).Name}>.Reset] Failed");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// Save config file
         /// </summary>
@@ -101,6 +108,7 @@ namespace CP_SDK.Config
         /// </summary>
         /// <returns></returns>
         public abstract string GetRelativePath();
+
         /// <summary>
         /// Get full config path
         /// </summary>
@@ -117,7 +125,6 @@ namespace CP_SDK.Config
         /// <param name="p_OnCreation">On creation</param>
         protected virtual void OnInit(bool p_OnCreation)
         {
-
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -130,13 +137,15 @@ namespace CP_SDK.Config
         {
             try
             {
-                var l_Directory = Path.GetDirectoryName(GetFullPath());
+                string l_Directory = Path.GetDirectoryName(GetFullPath());
                 if (!Directory.Exists(l_Directory))
                     Directory.CreateDirectory(l_Directory);
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.Init] Failed to create directory " + Path.GetDirectoryName(GetFullPath()));
+                ChatPlexSDK.Logger.Error(
+                    $"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.Init] Failed to create directory " +
+                    Path.GetDirectoryName(GetFullPath()));
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
 
@@ -146,16 +155,17 @@ namespace CP_SDK.Config
                 if (File.Exists(GetFullPath()))
                 {
                     l_FileExist = true;
-                    using (var l_FileStream = new FileStream(GetFullPath(), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                    using (var l_FileStream =
+                           new FileStream(GetFullPath(), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                     {
                         using (var l_StreamReader = new StreamReader(l_FileStream, Encoding.UTF8))
                         {
-                            var l_Content = l_StreamReader.ReadToEnd();
-                            var l_Params  = new JsonSerializerSettings();
-                            
+                            string l_Content = l_StreamReader.ReadToEnd();
+                            var    l_Params  = new JsonSerializerSettings();
+
                             m_JsonConverters.ForEach(x => l_Params.Converters.Add(x));
-                            l_Params.DefaultValueHandling   = DefaultValueHandling.Include;
-                            l_Params.NullValueHandling      = NullValueHandling.Ignore;
+                            l_Params.DefaultValueHandling = DefaultValueHandling.Include;
+                            l_Params.NullValueHandling    = NullValueHandling.Ignore;
 
                             m_RawLoaded = JObject.Parse(l_Content);
                             JsonConvert.PopulateObject(l_Content, m_Instance, l_Params);
@@ -166,15 +176,14 @@ namespace CP_SDK.Config
                     m_RawLoaded = null;
                 }
                 else
-                {
                     OnInit(true);
-                }
 
                 Save();
             }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.Init] Failed to read config " + Path.GetDirectoryName(GetFullPath()));
+                ChatPlexSDK.Logger.Error($"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.Init] Failed to read config " +
+                                         Path.GetDirectoryName(GetFullPath()));
                 ChatPlexSDK.Logger.Error(l_Exception);
 
                 try
@@ -182,10 +191,11 @@ namespace CP_SDK.Config
                     if (l_FileExist)
                     {
                         File.Move(GetFullPath(),
-                            Path.Combine(
-                                Path.GetDirectoryName(GetFullPath()),
-                                Path.GetFileNameWithoutExtension(GetFullPath()) + ".broken_" + Misc.Time.UnixTimeNow() + ".json"
-                            )
+                                  Path.Combine(
+                                      Path.GetDirectoryName(GetFullPath()),
+                                      Path.GetFileNameWithoutExtension(GetFullPath()) + ".broken_" +
+                                      Time.UnixTimeNow()                              + ".json"
+                                  )
                         );
 
                         OnInit(true);
@@ -197,12 +207,12 @@ namespace CP_SDK.Config
                         Save();
                     }
                 }
-                catch (System.Exception)
+                catch (Exception)
                 {
-
                 }
             }
         }
+
         /// <summary>
         /// Write file
         /// </summary>
@@ -210,34 +220,36 @@ namespace CP_SDK.Config
         /// <returns></returns>
         private static void WriteFile(string p_FullPath)
         {
-            Unity.MTThreadInvoker.EnqueueOnThread(() =>
+            MTThreadInvoker.EnqueueOnThread(() =>
             {
                 try
                 {
-                    var l_Directory = Path.GetDirectoryName(p_FullPath);
+                    string l_Directory = Path.GetDirectoryName(p_FullPath);
                     if (!Directory.Exists(l_Directory))
                         Directory.CreateDirectory(l_Directory);
                 }
                 catch (Exception l_Exception)
                 {
-                    ChatPlexSDK.Logger.Error($"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.WriteFile] Failed to create directory " + Path.GetDirectoryName(p_FullPath));
+                    ChatPlexSDK.Logger.Error(
+                        $"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.WriteFile] Failed to create directory " +
+                        Path.GetDirectoryName(p_FullPath));
                     ChatPlexSDK.Logger.Error(l_Exception);
                 }
 
                 try
                 {
-                    string l_Data = JsonConvert.SerializeObject(m_Instance, Formatting.Indented, m_Instance.m_JsonConverters.ToArray());
-                    using (var l_FileStream = new FileStream(p_FullPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
-                    {
-                        using (var l_StreamWritter = new StreamWriter(l_FileStream, Encoding.UTF8))
-                        {
-                            l_StreamWritter.WriteLine(l_Data);
-                        }
-                    }
+                    string l_Data =
+                        JsonConvert.SerializeObject(m_Instance, Formatting.Indented,
+                                                    m_Instance.m_JsonConverters.ToArray());
+                    using (var l_FileStream =
+                           new FileStream(p_FullPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
+                    using (var l_StreamWritter = new StreamWriter(l_FileStream, Encoding.UTF8))
+                        l_StreamWritter.WriteLine(l_Data);
                 }
-                catch (System.Exception l_Exception)
+                catch (Exception l_Exception)
                 {
-                    ChatPlexSDK.Logger.Error($"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.WriteFile] Failed to write file " + p_FullPath);
+                    ChatPlexSDK.Logger.Error(
+                        $"[CP_SDK.Config][JSONConfig<{typeof(T).Name}>.WriteFile] Failed to write file " + p_FullPath);
                     ChatPlexSDK.Logger.Error(l_Exception);
                 }
             });

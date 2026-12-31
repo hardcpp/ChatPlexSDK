@@ -2,6 +2,12 @@
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading;
+using CP_SDK.Animation;
+using CP_SDK.Chat.Interfaces;
+using CP_SDK.Network;
+using CP_SDK.Security;
+using CP_SDK.Unity;
 using UnityEngine;
 
 namespace CP_SDK.Chat
@@ -14,19 +20,22 @@ namespace CP_SDK.Chat
         /// <summary>
         /// Forced emote height
         /// </summary>
-        private static int m_ForcedHeight = 110;
+        private static readonly int m_ForcedHeight = 110;
+
         /// <summary>
         /// Cache folder
         /// </summary>
         private static string m_CacheFolder;
+
         /// <summary>
         /// Is caching enabled
         /// </summary>
         private static bool m_CacheEnabled = true;
+
         /// <summary>
         /// Network client
         /// </summary>
-        private static Network.WebClientUnity m_WebClient;
+        private static WebClientUnity m_WebClient;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -34,23 +43,30 @@ namespace CP_SDK.Chat
         /// <summary>
         /// Cached image info
         /// </summary>
-        private static ConcurrentDictionary<string, Unity.EnhancedImage> m_CachedImageInfo = new ConcurrentDictionary<string, Unity.EnhancedImage>();
+        private static readonly ConcurrentDictionary<string, EnhancedImage> m_CachedImageInfo =
+            new ConcurrentDictionary<string, EnhancedImage>();
+
         /// <summary>
         /// Cached emote info
         /// </summary>
-        private static ConcurrentDictionary<string, Unity.EnhancedImage> m_CachedEmoteInfo = new ConcurrentDictionary<string, Unity.EnhancedImage>();
+        private static readonly ConcurrentDictionary<string, EnhancedImage> m_CachedEmoteInfo =
+            new ConcurrentDictionary<string, EnhancedImage>();
+
         /// <summary>
         /// Download queue
         /// </summary>
-        private static ConcurrentDictionary<string, Action<byte[]>> m_ActiveDownloads = new ConcurrentDictionary<string, Action<byte[]>>();
+        private static readonly ConcurrentDictionary<string, Action<byte[]>> m_ActiveDownloads =
+            new ConcurrentDictionary<string, Action<byte[]>>();
+
         /// <summary>
         /// Cached images info
         /// </summary>
-        private static ReadOnlyDictionary<string, Unity.EnhancedImage> m_CachedImageInfoProxy = null;
+        private static ReadOnlyDictionary<string, EnhancedImage> m_CachedImageInfoProxy;
+
         /// <summary>
         /// Cached emotes info
         /// </summary>
-        private static ReadOnlyDictionary<string, Unity.EnhancedImage> m_CachedEmoteInfoProxy = null;
+        private static ReadOnlyDictionary<string, EnhancedImage> m_CachedEmoteInfoProxy;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -58,21 +74,30 @@ namespace CP_SDK.Chat
         /// <summary>
         /// Cached images info
         /// </summary>
-        public static ReadOnlyDictionary<string, Unity.EnhancedImage> CachedImageInfo { get {
-            if (m_CachedImageInfoProxy == null)
-                m_CachedImageInfoProxy = new ReadOnlyDictionary<string, Unity.EnhancedImage>(m_CachedImageInfo);
+        public static ReadOnlyDictionary<string, EnhancedImage> CachedImageInfo
+        {
+            get
+            {
+                if (m_CachedImageInfoProxy == null)
+                    m_CachedImageInfoProxy = new ReadOnlyDictionary<string, EnhancedImage>(m_CachedImageInfo);
 
-            return m_CachedImageInfoProxy;
-        } }
+                return m_CachedImageInfoProxy;
+            }
+        }
+
         /// <summary>
         /// Cached emotes info
         /// </summary>
-        public static ReadOnlyDictionary<string, Unity.EnhancedImage> CachedEmoteInfo { get {
-            if (m_CachedEmoteInfoProxy == null)
-                m_CachedEmoteInfoProxy = new ReadOnlyDictionary<string, Unity.EnhancedImage>(m_CachedEmoteInfo);
+        public static ReadOnlyDictionary<string, EnhancedImage> CachedEmoteInfo
+        {
+            get
+            {
+                if (m_CachedEmoteInfoProxy == null)
+                    m_CachedEmoteInfoProxy = new ReadOnlyDictionary<string, EnhancedImage>(m_CachedEmoteInfo);
 
-            return m_CachedEmoteInfoProxy;
-        } }
+                return m_CachedEmoteInfoProxy;
+            }
+        }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -82,8 +107,8 @@ namespace CP_SDK.Chat
         /// </summary>
         internal static void Init()
         {
-            m_CacheFolder   = Path.Combine(ChatPlexSDK.BasePath, $"UserData/{ChatPlexSDK.ProductName}Plus/Cache/Chat/");
-            m_WebClient     = new Network.WebClientUnity("", TimeSpan.FromSeconds(10));
+            m_CacheFolder = Path.Combine(ChatPlexSDK.BasePath, $"UserData/{ChatPlexSDK.ProductName}Plus/Cache/Chat/");
+            m_WebClient   = new WebClientUnity("", TimeSpan.FromSeconds(10));
 
             try
             {
@@ -96,10 +121,12 @@ namespace CP_SDK.Chat
             {
                 m_CacheEnabled = false;
 
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Chat][ImageProvider.Init] Error creating cache folder, disabling caching:");
+                ChatPlexSDK.Logger.Error(
+                    "[CP_SDK.Chat][ImageProvider.Init] Error creating cache folder, disabling caching:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
+
         /// <summary>
         /// Clear cache
         /// </summary>
@@ -107,7 +134,7 @@ namespace CP_SDK.Chat
         {
             if (m_CachedImageInfo.Count > 0)
             {
-                foreach (var l_Current in m_CachedImageInfo.Values)
+                foreach (EnhancedImage l_Current in m_CachedImageInfo.Values)
                 {
                     if (l_Current != null)
                         MonoBehaviour.Destroy(l_Current.Sprite);
@@ -128,11 +155,19 @@ namespace CP_SDK.Chat
         /// <param name="p_ID">ID of the image</param>
         /// <param name="p_URL">The resource location</param>
         /// <param name="p_Animation">Is and animated image</param>
-        /// <param name="p_Finally">A callback that occurs after the resource is retrieved. This will always occur even if the resource is already cached.</param>
+        /// <param name="p_Finally">
+        /// A callback that occurs after the resource is retrieved. This will always occur even if the
+        /// resource is already cached.
+        /// </param>
         /// <returns></returns>
-        public static void TryCacheSingleImage(Interfaces.EChatResourceCategory p_Category, string p_ID, string p_URL, Animation.EAnimationType p_Animation, Action<Unity.EnhancedImage> p_Finally = null)
+        public static void TryCacheSingleImage(
+            EChatResourceCategory p_Category,
+            string                p_ID,
+            string                p_URL,
+            EAnimationType        p_Animation,
+            Action<EnhancedImage> p_Finally = null)
         {
-            if (m_CachedImageInfo.TryGetValue(p_ID, out var p_Info))
+            if (m_CachedImageInfo.TryGetValue(p_ID, out EnhancedImage p_Info))
             {
                 p_Finally?.Invoke(p_Info);
                 return;
@@ -140,7 +175,8 @@ namespace CP_SDK.Chat
 
             if (string.IsNullOrEmpty(p_URL))
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.Chat][ChatImageProvider.TryCacheSingleImage] URI is null or empty in request for resource {p_URL} ID:{p_ID}. Aborting!");
+                ChatPlexSDK.Logger.Error(
+                    $"[CP_SDK.Chat][ChatImageProvider.TryCacheSingleImage] URI is null or empty in request for resource {p_URL} ID:{p_ID}. Aborting!");
 
                 m_CachedImageInfo[p_URL] = null;
                 p_Finally?.Invoke(null);
@@ -150,23 +186,23 @@ namespace CP_SDK.Chat
 
             string l_CacheID = "";
             if (m_CacheEnabled)
-                l_CacheID = "Emote_" + Security.SHA1.GetHashString(p_URL) + ".dat";
+                l_CacheID = "Emote_" + SHA1.GetHashString(p_URL) + ".dat";
 
-            LoadFromCacheOrDownload(p_URL, l_CacheID, (p_Bytes) =>
+            LoadFromCacheOrDownload(p_URL, l_CacheID, p_Bytes =>
             {
-                if (m_CachedImageInfo.TryGetValue(p_ID, out var p_Info2))
+                if (m_CachedImageInfo.TryGetValue(p_ID, out EnhancedImage p_Info2))
                 {
                     p_Finally?.Invoke(p_Info2);
                     return;
                 }
 
-                if (p_Animation != Animation.EAnimationType.NONE)
+                if (p_Animation != EAnimationType.NONE)
                 {
-                    Unity.EnhancedImage.FromRawAnimated(p_ID, p_Animation, p_Bytes, (p_Result) =>
+                    EnhancedImage.FromRawAnimated(p_ID, p_Animation, p_Bytes, p_Result =>
                     {
                         m_CachedImageInfo[p_ID] = p_Result;
 
-                        if (p_Result != null && p_Category == Interfaces.EChatResourceCategory.Emote)
+                        if (p_Result != null && p_Category == EChatResourceCategory.Emote)
                             m_CachedEmoteInfo[p_ID] = p_Result;
 
                         p_Finally?.Invoke(p_Result);
@@ -174,11 +210,11 @@ namespace CP_SDK.Chat
                 }
                 else
                 {
-                    Unity.EnhancedImage.FromRawStatic(p_ID, p_Bytes, (p_Result) =>
+                    EnhancedImage.FromRawStatic(p_ID, p_Bytes, p_Result =>
                     {
                         m_CachedImageInfo[p_ID] = p_Result;
 
-                        if (p_Result != null && p_Category == Interfaces.EChatResourceCategory.Emote)
+                        if (p_Result != null && p_Category == EChatResourceCategory.Emote)
                             m_CachedEmoteInfo[p_ID] = p_Result;
 
                         p_Finally?.Invoke(p_Result);
@@ -195,16 +231,19 @@ namespace CP_SDK.Chat
         /// </summary>
         /// <param name="p_URL">The resource location</param>
         /// <param name="p_CacheID">Cache ID</param>
-        /// <param name="p_Finally">A callback that occurs after the resource is retrieved. This will always occur even if the resource is already cached.</param>
+        /// <param name="p_Finally">
+        /// A callback that occurs after the resource is retrieved. This will always occur even if the
+        /// resource is already cached.
+        /// </param>
         private static void LoadFromCacheOrDownload(string p_URL, string p_CacheID, Action<byte[]> p_Finally)
         {
-            Unity.MTThreadInvoker.EnqueueOnThread(() =>
+            MTThreadInvoker.EnqueueOnThread(() =>
             {
                 if (m_CacheEnabled)
                 {
                     if (File.Exists(m_CacheFolder + p_CacheID))
                     {
-                        var l_Content = File.ReadAllBytes(m_CacheFolder + p_CacheID);
+                        byte[] l_Content = File.ReadAllBytes(m_CacheFolder + p_CacheID);
                         p_Finally?.Invoke(l_Content);
                         return;
                     }
@@ -213,19 +252,25 @@ namespace CP_SDK.Chat
                 DownloadContent(p_URL, p_CacheID, p_Finally);
             });
         }
+
         /// <summary>
-        /// Retrieves the requested content from the provided Uri. Don't yield to this function, as it may return instantly if the download is already queued when you request it.
+        /// Retrieves the requested content from the provided Uri. Don't yield to this function, as it may return instantly if the
+        /// download is already queued when you request it.
         /// <para>
-        /// The <paramref name="p_Finally"/> callback will *always* be called for this function. If it returns an empty byte array, that should be considered a failure.
+        /// The <paramref name="p_Finally" /> callback will *always* be called for this function. If it returns an empty byte
+        /// array, that should be considered a failure.
         /// </para>
         /// </summary>
         /// <param name="p_URL">The resource location</param>
         /// <param name="p_CacheID">Cache ID</param>
-        /// <param name="p_Finally">A callback that occurs after the resource is retrieved. This will always occur even if the resource is already cached.</param>
+        /// <param name="p_Finally">
+        /// A callback that occurs after the resource is retrieved. This will always occur even if the
+        /// resource is already cached.
+        /// </param>
         /// <param name="p_IsRetry">Is a retry attempt</param>
         private static void DownloadContent(string p_URL, string p_CacheID, Action<byte[]> p_Finally)
         {
-            if (m_ActiveDownloads.TryGetValue(p_URL, out var l_Active))
+            if (m_ActiveDownloads.TryGetValue(p_URL, out Action<byte[]> l_Active))
             {
                 l_Active -= p_Finally;
                 l_Active += p_Finally;
@@ -238,18 +283,18 @@ namespace CP_SDK.Chat
             m_ActiveDownloads[p_URL] -= p_Finally;
             m_ActiveDownloads[p_URL] += p_Finally;
 
-            m_WebClient.GetAsync(p_URL, System.Threading.CancellationToken.None, (p_Result) =>
+            m_WebClient.GetAsync(p_URL, CancellationToken.None, p_Result =>
             {
                 if (p_Result == null)
                 {
                     m_ActiveDownloads[p_URL]?.Invoke(null);
-                    m_ActiveDownloads.TryRemove(p_URL, out var _);
+                    m_ActiveDownloads.TryRemove(p_URL, out _);
                     return;
                 }
 
                 if (m_CacheEnabled && p_Result?.BodyBytes != null && p_Result.BodyBytes.Length > 0)
                 {
-                    Unity.MTThreadInvoker.EnqueueOnThread(() =>
+                    MTThreadInvoker.EnqueueOnThread(() =>
                     {
                         if (!Directory.Exists(m_CacheFolder))
                             Directory.CreateDirectory(m_CacheFolder);
@@ -259,7 +304,7 @@ namespace CP_SDK.Chat
                 }
 
                 m_ActiveDownloads[p_URL]?.Invoke(p_Result.BodyBytes);
-                m_ActiveDownloads.TryRemove(p_URL, out var _);
+                m_ActiveDownloads.TryRemove(p_URL, out _);
             });
         }
     }

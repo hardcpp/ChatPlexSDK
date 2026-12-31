@@ -2,8 +2,8 @@
 {
     public interface IChatSubscriptionEvent
     {
-        string  DisplayName             { get; }
-        string  SubPlan                 { get; }
-        bool    IsGift                  { get; }
+        string DisplayName { get; }
+        string SubPlan     { get; }
+        bool   IsGift      { get; }
     }
 }

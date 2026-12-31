@@ -1,4 +1,6 @@
 ﻿using System;
+using CP_SDK.UI;
+using CP_SDK.UI.Components;
 using TMPro;
 using UnityEngine;
 
@@ -11,18 +13,18 @@ namespace CP_SDK.XUI
     /// <typeparam name="t_Component">Component type</typeparam>
     public abstract class _XUIPOrSButton<t_Base, t_Component>
         : IXUIElementWithChilds<t_Base>, IXUIElementReady<t_Base, t_Component>, IXUIBindable<t_Base>
-        where t_Component   : UI.Components.CPOrSButton
-        where t_Base        : IXUIElement
+        where t_Component : CPOrSButton
+        where t_Base : IXUIElement
     {
-        private UI.Components.CPOrSButton m_Element = null;
+        private CPOrSButton m_Element;
 
         private event Action<t_Component> m_OnReady;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        public override RectTransform   RTransform  => Element?.RTransform;
-        public          t_Component     Element     => m_Element as t_Component;
+        public override RectTransform RTransform => Element?.RTransform;
+        public          t_Component   Element    => m_Element as t_Component;
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -44,16 +46,18 @@ namespace CP_SDK.XUI
         /// <param name="p_Parent">Transform to build UI into</param>
         public override void BuildUI(Transform p_Parent)
         {
-            m_Element =  typeof(t_Component) == typeof(UI.Components.CPrimaryButton)
-                        ?
-                            UI.UISystem.PrimaryButtonFactory.Create(m_InitialName, p_Parent) as UI.Components.CPOrSButton
-                        :
-                            UI.UISystem.SecondaryButtonFactory.Create(m_InitialName, p_Parent) as UI.Components.CPOrSButton;
+            m_Element = typeof(t_Component) == typeof(CPrimaryButton)
+                ? UISystem.PrimaryButtonFactory.Create(m_InitialName, p_Parent)
+                : UISystem.SecondaryButtonFactory.Create(m_InitialName, p_Parent) as CPOrSButton;
 
-            try { m_OnReady?.Invoke(m_Element as t_Component); }
+            try
+            {
+                m_OnReady?.Invoke(m_Element as t_Component);
+            }
             catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.XUI][_XUIPOrSButton<{typeof(t_Component).Name}>.BuildUI] Error OnReady:");
+                ChatPlexSDK.Logger.Error(
+                    $"[CP_SDK.XUI][_XUIPOrSButton<{typeof(t_Component).Name}>.BuildUI] Error OnReady:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
         }
@@ -68,10 +72,11 @@ namespace CP_SDK.XUI
         /// <returns></returns>
         public t_Base OnReady(Action<t_Component> p_Functor)
         {
-            if (m_Element)     p_Functor?.Invoke(m_Element as t_Component);
+            if (m_Element) p_Functor?.Invoke(m_Element as t_Component);
             else m_OnReady += p_Functor;
             return this as t_Base;
         }
+
         /// <summary>
         /// On ready, bind
         /// </summary>
@@ -101,13 +106,14 @@ namespace CP_SDK.XUI
         /// </summary>
         /// <param name="p_Width">Width</param>
         /// <returns></returns>
-        public t_Base SetWidth(float p_Width) => OnReady((x) => x.SetWidth(p_Width));
+        public t_Base SetWidth(float p_Width) => OnReady(x => x.SetWidth(p_Width));
+
         /// <summary>
         /// Set preferred height
         /// </summary>
         /// <param name="p_Height">Height</param>
         /// <returns></returns>
-        public t_Base SetHeight(float p_Height) => OnReady((x) => x.SetHeight(p_Height));
+        public t_Base SetHeight(float p_Height) => OnReady(x => x.SetHeight(p_Height));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -118,7 +124,7 @@ namespace CP_SDK.XUI
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public t_Base OnClick(Action p_Functor, bool p_Add = true) => OnReady((x) => x.OnClick(p_Functor, p_Add));
+        public t_Base OnClick(Action p_Functor, bool p_Add = true) => OnReady(x => x.OnClick(p_Functor, p_Add));
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -129,53 +135,62 @@ namespace CP_SDK.XUI
         /// <param name="color">New color</param>
         /// <returns></returns>
         public t_Base SetBackgroundColor(Color color) => OnReady(x => x.SetBackgroundColor(color));
+
         /// <summary>
         /// Set button background sprite
         /// </summary>
         /// <param name="p_Sprite">New sprite</param>
         /// <returns></returns>
         public t_Base SetBackgroundSprite(Sprite p_Sprite) => OnReady(x => x.SetBackgroundSprite(p_Sprite));
+
         /// <summary>
         /// Set button text color
         /// </summary>
         /// <param name="color">New color</param>
         /// <returns></returns>
         public t_Base SetColor(Color color) => OnReady(x => x.SetColor(color));
+
         /// <summary>
         /// Set font size
         /// </summary>
         /// <param name="p_Size">New size</param>
         /// <returns></returns>
-        public t_Base SetFontSize(float p_Size) => OnReady((x) => x.SetFontSize(p_Size));
+        public t_Base SetFontSize(float p_Size) => OnReady(x => x.SetFontSize(p_Size));
+
         /// <summary>
         /// Set button icon sprite
         /// </summary>
         /// <param name="p_Sprite">New sprite</param>
         /// <returns></returns>
         public t_Base SetIconSprite(Sprite p_Sprite) => OnReady(x => x.SetIconSprite(p_Sprite));
+
         /// <summary>
         /// Set button interactable state
         /// </summary>
         /// <param name="p_Interactable">New state</param>
         /// <returns></returns>
         public t_Base SetInteractable(bool p_Interactable) => OnReady(x => x.SetInteractable(p_Interactable));
+
         /// <summary>
         /// Set overflow mode
         /// </summary>
         /// <param name="p_OverflowMode">New overflow mdoe</param>
         /// <returns></returns>
-        public t_Base SetOverflowMode(TextOverflowModes p_OverflowMode) => OnReady((x) => x.SetOverflowMode(p_OverflowMode));
+        public t_Base SetOverflowMode(TextOverflowModes p_OverflowMode)
+            => OnReady(x => x.SetOverflowMode(p_OverflowMode));
+
         /// <summary>
         /// Set button text
         /// </summary>
         /// <param name="p_Text">New text</param>
         /// <returns></returns>
-        public t_Base SetText(string p_Text) => OnReady((x) => x.SetText(p_Text));
+        public t_Base SetText(string p_Text) => OnReady(x => x.SetText(p_Text));
+
         /// <summary>
         /// Set tooltip
         /// </summary>
         /// <param name="p_Tooltip">New tooltip</param>
         /// <returns></returns>
-        public t_Base SetTooltip(string p_Tooltip) => OnReady((x) => x.SetTooltip(p_Tooltip));
+        public t_Base SetTooltip(string p_Tooltip) => OnReady(x => x.SetTooltip(p_Tooltip));
     }
 }

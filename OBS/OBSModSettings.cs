@@ -1,16 +1,17 @@
-﻿using Newtonsoft.Json;
-using System;
+﻿using System;
 using System.IO;
+using CP_SDK.Config;
+using Newtonsoft.Json;
 
 namespace CP_SDK.OBS
 {
     /// <summary>
     /// OBS Settings config
     /// </summary>
-    public class OBSModSettings : Config.JsonConfig<OBSModSettings>
+    public class OBSModSettings : JsonConfig<OBSModSettings>
     {
-        [JsonProperty] internal bool Enabled = false;
-        [JsonProperty] internal string Server = "127.0.0.1:4455";
+        [JsonProperty] internal bool   Enabled;
+        [JsonProperty] internal string Server   = "127.0.0.1:4455";
         [JsonProperty] internal string Password = "";
 
         ////////////////////////////////////////////////////////////////////////////
@@ -22,11 +23,13 @@ namespace CP_SDK.OBS
         /// <returns></returns>
         public override string GetRelativePath()
             => "OBSModSettings";
+
         /// <summary>
         /// Get full config path
         /// </summary>
         /// <returns></returns>
         public override string GetFullPath()
-            => System.IO.Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ".ChatPlex", $"{GetRelativePath()}.json"));
+            => Path.Combine(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                                         ".ChatPlex", $"{GetRelativePath()}.json"));
     }
 }

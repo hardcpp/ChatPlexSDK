@@ -34,10 +34,10 @@ namespace CP_SDK.XRInput
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
 
-        private Canvas                                      m_Canvas            = null;
-        private InputInternals.FrameCachedPhysicsRaycaster  m_PhysicsRaycaster  = null;
-        private List<XRGraphicRaycastResult>                m_RaycastResults    = new List<XRGraphicRaycastResult>();
-        private RaycastHit2D[]                              m_Raycast2DBuffer   = new RaycastHit2D[1];
+        private Canvas                                      m_Canvas = null;
+        private InputInternals.FrameCachedPhysicsRaycaster  m_PhysicsRaycaster = null;
+        private List<XRGraphicRaycastResult>                m_RaycastResults = new List<XRGraphicRaycastResult>();
+        private RaycastHit2D[]                              m_Raycast2DBuffer = new RaycastHit2D[1];
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -82,8 +82,8 @@ namespace CP_SDK.XRInput
             base.OnEnable();
 
             /// Grab required components
-            m_Canvas            = GetComponent<Canvas>();
-            m_PhysicsRaycaster  = InputInternals.FrameCachedPhysicsRaycaster.Instance();
+            m_Canvas = GetComponent<Canvas>();
+            m_PhysicsRaycaster = InputInternals.FrameCachedPhysicsRaycaster.Instance();
         }
 
         ////////////////////////////////////////////////////////////////////////////
@@ -100,10 +100,11 @@ namespace CP_SDK.XRInput
             if (!XRInputSystem.EnableRaycasting || !gameObject.activeInHierarchy)
                 return;
 
-            var l_Ray               = new Ray(p_EventData.pointerCurrentRaycast.worldPosition, p_EventData.pointerCurrentRaycast.worldNormal);
-            var l_HitDistance       = float.MaxValue;
-            var l_SortingLayerID    = m_Canvas.sortingLayerID;
-            var l_SortingOrder      = m_Canvas.sortingOrder;
+            var l_Ray =
+ new Ray(p_EventData.pointerCurrentRaycast.worldPosition, p_EventData.pointerCurrentRaycast.worldNormal);
+            var l_HitDistance = float.MaxValue;
+            var l_SortingLayerID = m_Canvas.sortingLayerID;
+            var l_SortingOrder = m_Canvas.sortingOrder;
 
             RaycastResult l_RaycastResult;
             if (m_PhysicsRaycaster.DoRaycast(l_Ray, out var l_HitInfo, XRInputSystem.RaycastingUIMaxDistance, XRInputSystem.RaycastingUILayerMask))
@@ -111,20 +112,21 @@ namespace CP_SDK.XRInput
                 l_HitDistance = l_HitInfo.distance;
 
                 l_RaycastResult = new RaycastResult();
-                l_RaycastResult.gameObject      = l_HitInfo.collider.gameObject;
-                l_RaycastResult.module          = this;
-                l_RaycastResult.distance        = l_HitDistance;
-                l_RaycastResult.screenPosition  = new Vector2(float.MaxValue, float.MaxValue);
-                l_RaycastResult.worldPosition   = l_HitInfo.point;
-                l_RaycastResult.index           = (float)p_ResultAppendList.Count;
-                l_RaycastResult.depth           = 0;
-                l_RaycastResult.sortingLayer    = l_SortingLayerID;
-                l_RaycastResult.sortingOrder    = l_SortingOrder;
+                l_RaycastResult.gameObject = l_HitInfo.collider.gameObject;
+                l_RaycastResult.module = this;
+                l_RaycastResult.distance = l_HitDistance;
+                l_RaycastResult.screenPosition = new Vector2(float.MaxValue, float.MaxValue);
+                l_RaycastResult.worldPosition = l_HitInfo.point;
+                l_RaycastResult.index = (float)p_ResultAppendList.Count;
+                l_RaycastResult.depth = 0;
+                l_RaycastResult.sortingLayer = l_SortingLayerID;
+                l_RaycastResult.sortingOrder = l_SortingOrder;
 
                 p_ResultAppendList.Add(l_RaycastResult);
             }
 
-            var l_Hit2DCount = Physics2D.RaycastNonAlloc(l_Ray.origin, l_Ray.direction, m_Raycast2DBuffer, p_EventData.pointerCurrentRaycast.depth, XRInputSystem.RaycastingUILayerMask);
+            var l_Hit2DCount =
+ Physics2D.RaycastNonAlloc(l_Ray.origin, l_Ray.direction, m_Raycast2DBuffer, p_EventData.pointerCurrentRaycast.depth, XRInputSystem.RaycastingUILayerMask);
             if (l_Hit2DCount != 0 && m_Raycast2DBuffer[0].collider != null)
             {
                 float l_Distance = m_Raycast2DBuffer[0].fraction * (float)p_EventData.pointerCurrentRaycast.depth;
@@ -141,15 +143,15 @@ namespace CP_SDK.XRInput
             {
                 var l_Current = m_RaycastResults[l_I];
                 l_RaycastResult = new RaycastResult();
-                l_RaycastResult.gameObject      = l_Current.HitGraphic.gameObject;
-                l_RaycastResult.module          = this;
-                l_RaycastResult.distance        = l_Current.HitDistance;
-                l_RaycastResult.screenPosition  = l_Current.InsideRootCanvasHitPosition;
-                l_RaycastResult.worldPosition   = l_Current.HitWorldPosition;
-                l_RaycastResult.index           = (float)(l_StartingIndex + l_I);
-                l_RaycastResult.depth           = l_Current.Depth;
-                l_RaycastResult.sortingLayer    = l_SortingLayerID;
-                l_RaycastResult.sortingOrder    = l_SortingOrder;
+                l_RaycastResult.gameObject = l_Current.HitGraphic.gameObject;
+                l_RaycastResult.module = this;
+                l_RaycastResult.distance = l_Current.HitDistance;
+                l_RaycastResult.screenPosition = l_Current.InsideRootCanvasHitPosition;
+                l_RaycastResult.worldPosition = l_Current.HitWorldPosition;
+                l_RaycastResult.index = (float)(l_StartingIndex + l_I);
+                l_RaycastResult.depth = l_Current.Depth;
+                l_RaycastResult.sortingLayer = l_SortingLayerID;
+                l_RaycastResult.sortingOrder = l_SortingOrder;
 
                 p_ResultAppendList.Add(l_RaycastResult);
             }
@@ -168,25 +170,26 @@ namespace CP_SDK.XRInput
             /// Clear previous results
             m_RaycastResults.Clear();
 
-            var l_CanvasTransform   = m_Canvas.transform as RectTransform;
-            var l_CanvasPosition    = l_CanvasTransform.position;
-            var l_CanvasForward     = l_CanvasTransform.forward;
+            var l_CanvasTransform = m_Canvas.transform as RectTransform;
+            var l_CanvasPosition = l_CanvasTransform.position;
+            var l_CanvasForward = l_CanvasTransform.forward;
 
             float l_Distance;
             Vector3 l_CanvasHitLocalPosition;
             Vector3 l_RootCanvasHitLocalPosition;
 
-            l_Distance = Vector3.Dot(l_CanvasForward, l_CanvasPosition - p_Ray.origin) / Vector3.Dot(l_CanvasForward, p_Ray.direction);
+            l_Distance =
+ Vector3.Dot(l_CanvasForward, l_CanvasPosition - p_Ray.origin) / Vector3.Dot(l_CanvasForward, p_Ray.direction);
 
             if ((double)l_Distance < 0.0 || (double)l_Distance >= (double)p_HitDistance)
                 return;
 
-            l_CanvasHitLocalPosition        = p_Ray.GetPoint(l_Distance);
-            l_RootCanvasHitLocalPosition    = l_CanvasHitLocalPosition;
+            l_CanvasHitLocalPosition = p_Ray.GetPoint(l_Distance);
+            l_RootCanvasHitLocalPosition = l_CanvasHitLocalPosition;
 
             /// Iterate over all canvas graphics
-            var l_CanvasGraphics    = GraphicRegistry.GetGraphicsForCanvas(m_Canvas);
-            var l_GraphicsCount     = l_CanvasGraphics.Count;
+            var l_CanvasGraphics = GraphicRegistry.GetGraphicsForCanvas(m_Canvas);
+            var l_GraphicsCount = l_CanvasGraphics.Count;
 
             for (var l_I = 0; l_I < l_GraphicsCount; ++l_I)
             {
@@ -201,7 +204,8 @@ namespace CP_SDK.XRInput
                     continue;
 
                 var l_GraphicRectTranform = (RectTransform)l_CurrentGraphic.transform;
-                var l_GraphicLocalHitPosition = l_GraphicRectTranform.InverseTransformPoint(l_RootCanvasHitLocalPosition);
+                var l_GraphicLocalHitPosition =
+ l_GraphicRectTranform.InverseTransformPoint(l_RootCanvasHitLocalPosition);
 
                 if (!l_GraphicRectTranform.rect.Contains(l_GraphicLocalHitPosition))
                     continue;
@@ -210,11 +214,11 @@ namespace CP_SDK.XRInput
                 {
                     m_RaycastResults.Add(new XRGraphicRaycastResult()
                     {
-                        HitGraphic                  = l_CurrentGraphic,
-                        HitDistance                 = l_Distance,
-                        HitWorldPosition            = l_CanvasHitLocalPosition,
+                        HitGraphic = l_CurrentGraphic,
+                        HitDistance = l_Distance,
+                        HitWorldPosition = l_CanvasHitLocalPosition,
                         InsideRootCanvasHitPosition = l_RootCanvasHitLocalPosition,
-                        Depth                       = l_Depth
+                        Depth = l_Depth
                     });
                 }
             }

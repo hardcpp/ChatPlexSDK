@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using CP_SDK.Pool;
+using CP_SDK.UI.Data;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,9 +12,9 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CVXList : MonoBehaviour
     {
-        public abstract RectTransform   RTransform      { get; }
-        public abstract LayoutElement   LElement        { get; }
-        public abstract float           ScrollPosition  { get; }
+        public abstract RectTransform RTransform     { get; }
+        public abstract LayoutElement LElement       { get; }
+        public abstract float         ScrollPosition { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -23,7 +25,7 @@ namespace CP_SDK.UI.Components
         /// <param name="p_Functor">Functor to add/remove</param>
         /// <param name="p_Add">Should add</param>
         /// <returns></returns>
-        public abstract CVXList OnListItemSelected(Action<Data.IListItem> p_Functor, bool p_Add = true);
+        public abstract CVXList OnListItemSelected(Action<IListItem> p_Functor, bool p_Add = true);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -32,7 +34,7 @@ namespace CP_SDK.UI.Components
         /// Get selected item
         /// </summary>
         /// <returns></returns>
-        public abstract Data.IListItem GetSelectedItem();
+        public abstract IListItem GetSelectedItem();
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -51,22 +53,24 @@ namespace CP_SDK.UI.Components
         /// Set list cell prefab
         /// </summary>
         /// <param name="p_Prefab">New prefab</param>
-        public abstract CVXList SetListCellPrefab(Data.IListCell p_Prefab);
+        public abstract CVXList SetListCellPrefab(IListCell p_Prefab);
+
         /// <summary>
         /// Set list items
         /// </summary>
         /// <param name="p_ListItems">New items</param>
         /// <returns></returns>
-        public abstract CVXList SetListItems(List<Data.IListItem> p_ListItems);
+        public abstract CVXList SetListItems(List<IListItem> p_ListItems);
+
         /// <summary>
         /// Set list items
         /// </summary>
         /// <param name="p_ListItems">New items</param>
         /// <returns></returns>
         public CVXList SetListItems<T>(List<T> p_ListItems)
-            where T : Data.IListItem
+            where T : IListItem
         {
-            var l_List = Pool.ListPool<Data.IListItem>.Get();
+            List<IListItem> l_List = ListPool<IListItem>.Get();
             try
             {
                 l_List.Clear();
@@ -74,25 +78,26 @@ namespace CP_SDK.UI.Components
                 l_List.AddRange(p_ListItems);
                 SetListItems(l_List);
             }
-            catch (System.Exception l_Exception)
+            catch (Exception l_Exception)
             {
-                ChatPlexSDK.Logger.Error($"[CP_SDK.UI.Components][CVXList.SetListItems] Error:");
+                ChatPlexSDK.Logger.Error("[CP_SDK.UI.Components][CVXList.SetListItems] Error:");
                 ChatPlexSDK.Logger.Error(l_Exception);
             }
             finally
             {
-                Pool.ListPool<Data.IListItem>.Release(l_List);
+                ListPool<IListItem>.Release(l_List);
             }
 
             return this;
         }
+
         /// <summary>
         /// Set selected list item
         /// </summary>
         /// <param name="p_ListItem">Selected list item</param>
         /// <param name="p_Notify">Should notify?</param>
         /// <returns></returns>
-        public abstract CVXList SetSelectedListItem(Data.IListItem p_ListItem, bool p_Notify = true);
+        public abstract CVXList SetSelectedListItem(IListItem p_ListItem, bool p_Notify = true);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -102,18 +107,20 @@ namespace CP_SDK.UI.Components
         /// </summary>
         /// <param name="p_ListItem">Item to add</param>
         /// <returns></returns>
-        public abstract CVXList AddListItem(Data.IListItem p_ListItem);
+        public abstract CVXList AddListItem(IListItem p_ListItem);
+
         /// <summary>
         /// Sort list items by a functor
         /// </summary>
         /// <param name="p_Functor"></param>
-        public abstract CVXList SortListItems(Func<Data.IListItem, Data.IListItem, int> p_Functor);
+        public abstract CVXList SortListItems(Func<IListItem, IListItem, int> p_Functor);
+
         /// <summary>
         /// Remove a list item
         /// </summary>
         /// <param name="p_ListItem">Item to remove</param>
         /// <returns></returns>
-        public abstract CVXList RemoveListItem(Data.IListItem p_ListItem);
+        public abstract CVXList RemoveListItem(IListItem p_ListItem);
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -122,6 +129,6 @@ namespace CP_SDK.UI.Components
         /// On list cell clicked
         /// </summary>
         /// <param name="p_ListCell">Clicked list cell</param>
-        public abstract void OnListCellClicked(Data.IListCell p_ListCell);
+        public abstract void OnListCellClicked(IListCell p_ListCell);
     }
 }

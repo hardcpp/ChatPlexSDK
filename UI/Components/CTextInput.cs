@@ -9,8 +9,8 @@ namespace CP_SDK.UI.Components
     /// </summary>
     public abstract class CTextInput : MonoBehaviour
     {
-        public abstract RectTransform   RTransform  { get; }
-        public abstract LayoutElement   LElement    { get; }
+        public abstract RectTransform RTransform { get; }
+        public abstract LayoutElement LElement   { get; }
 
         ////////////////////////////////////////////////////////////////////////////
         ////////////////////////////////////////////////////////////////////////////
@@ -41,18 +41,21 @@ namespace CP_SDK.UI.Components
         /// <param name="p_Interactable">New state</param>
         /// <returns></returns>
         public abstract CTextInput SetInteractable(bool p_Interactable);
+
         /// <summary>
         /// Set is password
         /// </summary>
         /// <param name="p_IsPassword">Is password?</param>
         /// <returns></returns>
         public abstract CTextInput SetIsPassword(bool p_IsPassword);
+
         /// <summary>
         /// Set place holder
         /// </summary>
         /// <param name="p_PlaceHolder">New place holder</param>
         /// <returns></returns>
         public abstract CTextInput SetPlaceHolder(string p_PlaceHolder);
+
         /// <summary>
         /// Set value
         /// </summary>
